@@ -112,7 +112,11 @@ dc() { dconf write "$1" "$2" 2>/dev/null || warn "dconf $1 failed"; }
 # ------------------------------------------------------------------- apply ---
 backup_settings() {
   hdr "backup"
-  dconf dump / > "$DCONF_BAK" 2>/dev/null && ok "settings saved: $DCONF_BAK" || warn "dconf dump failed"
+  if [ -s "$DCONF_BAK" ]; then
+    ok "keeping the settings backup from the first run: $DCONF_BAK"
+  else
+    dconf dump / > "$DCONF_BAK" 2>/dev/null && ok "settings saved: $DCONF_BAK" || warn "dconf dump failed"
+  fi
   if [ -d "$HOME/.config/gtk-4.0" ] && [ ! -d "$GTK4_BAK" ]; then
     cp -a "$HOME/.config/gtk-4.0" "$GTK4_BAK" && ok "~/.config/gtk-4.0 backed up"
   fi
@@ -124,10 +128,16 @@ install_theme() {
   clone_repo "$GTK_REPO"    WhiteSur-gtk-theme
   clone_repo "$ICON_REPO"   WhiteSur-icon-theme
   clone_repo "$CURSOR_REPO" WhiteSur-cursors
-  ( cd "$SRC/WhiteSur-gtk-theme" && ./install.sh -c dark -o normal -l --shell -i apple --silent-mode ) \
+  ( cd "$SRC/WhiteSur-gtk-theme" && ./install.sh -c dark -o normal -l --shell -i apple ) \
     && ok "GTK + shell theme + libadwaita override" || warn "theme installer returned an error"
-  ( cd "$SRC/WhiteSur-icon-theme" && ./install.sh -t blue ) \
-    && ok "icons" || warn "icon installer returned an error"
+  local shim="$STATE/bin"
+  if ! command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    mkdir -p "$shim"
+    printf '#!/bin/sh\nexit 0\n' > "$shim/gtk-update-icon-cache"
+    chmod +x "$shim/gtk-update-icon-cache"
+  fi
+  ( cd "$SRC/WhiteSur-icon-theme" && PATH="$shim:$PATH" ./install.sh ) \
+    && ok "icons (default blue variant, all three colour sets)" || warn "icon installer returned an error"
   ( cd "$SRC/WhiteSur-cursors" && ./install.sh ) \
     && ok "cursors" || warn "cursor installer returned an error"
 }
@@ -253,15 +263,24 @@ apply_look() {
 
   if command -v flatpak >/dev/null 2>&1; then
     hdr "flatpak apps"
-    ( cd "$SRC/WhiteSur-gtk-theme" && ./tweaks.sh -F --silent-mode ) >/dev/null 2>&1 \
+    ( cd "$SRC/WhiteSur-gtk-theme" && ./tweaks.sh -F ) >/dev/null 2>&1 \
       && ok "theme linked into flatpak" || warn "flatpak link failed (skipped)"
   fi
+}
+
+dock_tweak() {
+  hdr "dock styling"
+  ( cd "$SRC/WhiteSur-gtk-theme" && ./tweaks.sh -d ) >/dev/null 2>&1 \
+    && ok "Dash to Dock styled like the theme" || warn "dash-to-dock styling skipped"
 }
 
 install_gdm() {
   hdr "login screen (GDM)"
   if ! command -v gdm3 >/dev/null 2>&1 && [ ! -x /usr/sbin/gdm3 ] && ! command -v gdm >/dev/null 2>&1; then
     warn "GDM not found - skipped"; return
+  fi
+  if [ ! -f "$HOME/.themes/$GTK_THEME/gnome-shell/gnome-shell.css" ]; then
+    warn "shell theme was not built - leaving the login screen untouched"; return
   fi
   apt_need imagemagick
   if [ -f "$WP" ]; then
@@ -297,6 +316,7 @@ summary() {
   say "1) Log out and back in (or reboot). Extensions only load on a new session."
   say "2) First login takes a few seconds while the shell builds its cache."
   say "3) Undo anytime:  bash $0 --revert"
+  say "4) If the login screen ever fails to appear, press Ctrl+Alt+F3, log in there, and run that same --revert command."
   say "log: $LOG"
 }
 
@@ -311,7 +331,7 @@ do_revert() {
   ok "extensions removed"
 
   if [ -d "$SRC/WhiteSur-gtk-theme" ]; then
-    ( cd "$SRC/WhiteSur-gtk-theme" && ./install.sh -r --silent-mode ) >/dev/null 2>&1 && ok "GTK/shell theme removed" || warn "theme removal returned an error"
+    ( cd "$SRC/WhiteSur-gtk-theme" && ./install.sh -r ) >/dev/null 2>&1 && ok "GTK/shell theme removed" || warn "theme removal returned an error"
     ( cd "$SRC/WhiteSur-gtk-theme" && ./tweaks.sh -F -r ) >/dev/null 2>&1
     if command -v gdm3 >/dev/null 2>&1 || [ -x /usr/sbin/gdm3 ] || command -v gdm >/dev/null 2>&1; then
       ( cd "$SRC/WhiteSur-gtk-theme" && sudo ./tweaks.sh -g -r ) >/dev/null 2>&1 \
@@ -361,11 +381,12 @@ fi
 need_sudo
 backup_settings
 hdr "packages"
-apt_need git curl sassc libglib2.0-dev-bin dconf-cli gnome-shell-extension-prefs
+apt_need git curl sassc libglib2.0-dev-bin dconf-cli gnome-shell-extension-prefs imagemagick libgtk-3-bin
 install_theme
 install_fonts
 set_wallpaper
 install_extensions
+dock_tweak
 enable_extensions
 apply_look
 [ "$DO_GDM" = "1" ] && install_gdm
