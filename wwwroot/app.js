@@ -134,6 +134,7 @@ int main()
         $('startScreen').classList.remove('hidden');
         $('ideShell').classList.add('hidden');
         $('statusBar').classList.add('hidden');
+        closeOutputWindow();
         document.body.classList.remove('focus-mode', 'sidebar-hidden');
         setWizardStep('details');
         renderRecentProjects();
@@ -595,6 +596,53 @@ int main()
         $('interactiveInput').placeholder = enabled ? 'اكتب مدخلات البرنامج، واضغط Enter للإرسال…' : stdinClosed && running ? 'تم إنهاء الإدخال (EOF)' : 'إدخال تفاعلي — شغّل البرنامج للبدء';
     }
 
+    let outputWindowOpen = false;
+
+    function updateOutputWindowState() {
+        const state = $('outputWindowState');
+        const hint = $('outputWindowHint');
+        if (!state || !hint) return;
+        state.textContent = running ? 'قيد التشغيل' : 'انتهى';
+        state.classList.toggle('running', running);
+        hint.textContent = running
+            ? 'Enter داخل خانة الإدخال يرسل سطرًا للبرنامج · Esc يغلق النافذة فقط'
+            : 'اضغط Enter لإغلاق النافذة · Esc يغلقها في أي وقت';
+    }
+
+    function openOutputWindow() {
+        $('outputWindowFile').textContent = filenames[language];
+        if (!outputWindowOpen) {
+            outputWindowOpen = true;
+            $('outputWindowBody').append($('terminalContent'));
+            $('outputWindowFoot').append($('terminalForm'));
+            $('outputWindow').classList.remove('hidden');
+            $('outputWindowNote').classList.remove('hidden');
+        }
+        updateOutputWindowState();
+        if (running && !$('interactiveInput').disabled) $('interactiveInput').focus();
+        else $('outputWindowBody').focus();
+    }
+
+    function closeOutputWindow() {
+        if (!outputWindowOpen) return;
+        outputWindowOpen = false;
+        $('outputWindow').classList.add('hidden');
+        $('outputWindowNote').classList.add('hidden');
+        $('panel-output').append($('terminalContent'));
+        $('panel-output').append($('terminalForm'));
+    }
+
+    $('outputWindowClose').onclick = () => { closeOutputWindow(); editor?.focus(); };
+    $('outputWindow').addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); closeOutputWindow(); editor?.focus(); return; }
+        if (event.key !== 'Enter') return;
+        if (running && event.target === $('interactiveInput')) return;
+        if (running) return;
+        event.preventDefault();
+        closeOutputWindow();
+        editor?.focus();
+    });
+
     function setRunning(value) {
         running = value;
         $('runButton').disabled = value;
@@ -602,6 +650,7 @@ int main()
         $('runLabel').textContent = value ? 'جارٍ البناء…' : 'تشغيل الكود';
         $('stopButton').classList.toggle('hidden', !value);
         if (!value) { runId = null; setInputEnabled(false); }
+        updateOutputWindowState();
     }
 
     function onRunEvent(event) {
@@ -639,6 +688,8 @@ int main()
                 $('executionTime').classList.remove('hidden');
                 $('executionTime').querySelector('span').textContent = time;
                 setRunning(false);
+                updateOutputWindowState();
+                if (outputWindowOpen) $('outputWindowBody').focus();
                 break;
             }
         }
@@ -658,6 +709,7 @@ int main()
         clearTerminal();
         showPanel('output');
         setRunning(true);
+        openOutputWindow();
         runController = new AbortController();
         const controller = runController;
         try {

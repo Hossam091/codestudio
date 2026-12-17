@@ -277,6 +277,7 @@
             </div>
           </div>
           <div class="panel-content output-panel" id="panel-output" role="tabpanel">
+            <div class="output-window-note hidden" id="outputWindowNote"><svg class="icon"><use href="#i-terminal"/></svg>الإخراج معروض في النافذة المنبثقة.</div>
             <div class="terminal-content" id="terminalContent" tabindex="0" aria-label="إخراج البرنامج">
               <div class="terminal-welcome" id="terminalWelcome"><span class="welcome-terminal-icon"><svg><use href="#i-terminal"/></svg></span><div><h2>الإخراج</h2><p>شغّل الكود، وستظهر النتيجة هنا.</p></div><span class="welcome-shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd><small>تشغيل سريع</small></span></div>
               <div class="terminal-lines" id="terminalLines" dir="ltr" aria-live="polite"></div>
@@ -308,6 +309,18 @@
       </div>
     </footer>
   </div>
+
+  <section class="output-window hidden" id="outputWindow" aria-label="نافذة الإخراج">
+    <header class="output-window-bar">
+      <span class="output-window-icon"><svg><use href="#i-terminal"/></svg></span>
+      <span class="output-window-title">الإخراج — <span id="outputWindowFile" dir="ltr">Program.cs</span></span>
+      <span class="output-window-state" id="outputWindowState">قيد التشغيل</span>
+      <button type="button" class="output-window-close" id="outputWindowClose" title="إغلاق النافذة (Esc)" aria-label="إغلاق نافذة الإخراج"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="output-window-body" id="outputWindowBody" tabindex="0"></div>
+    <footer class="output-window-foot" id="outputWindowFoot"></footer>
+    <div class="output-window-hint" id="outputWindowHint">اضغط Enter لإغلاق النافذة بعد انتهاء البرنامج · Esc يغلقها في أي وقت</div>
+  </section>
 
   <dialog id="appDialog"><div class="dialog-header"><div><span class="dialog-eyebrow" id="dialogEyebrow">كود ستوديو</span><h2 id="dialogTitle"></h2></div><button type="button" class="icon-button" id="closeDialog" aria-label="إغلاق"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="dialogBody"></div></dialog>
   <div class="toast" id="toast" role="status"></div>
