@@ -372,7 +372,10 @@ draw_graph_borders no
 
 use_xft yes
 xftalpha 0
-xftfont JosefinSans-Regular:size=15
+# Xft matches family names, not file names: the file is JosefinSans-Regular.ttf
+# but its family is "Josefin Sans". Asking for the file name silently falls back
+# to DejaVu Sans, which is not the reference font.
+xftfont Josefin Sans:size=15
 
 default_color ffffff
 color1 e03f3f
@@ -384,7 +387,7 @@ color6 AAAAAA
 color7 DDDDDD
 
 TEXT
-${voffset -8}${offset 46}${font JosefinSans-Regular:pixelsize=80}${time %I:%M}${font JosefinSans-Regular:pixelsize=14}${time %P}$font
+${voffset -8}${offset 46}${font Josefin Sans:pixelsize=80}${time %I:%M}${font Josefin Sans:pixelsize=14}${time %P}$font
 
 ${alignc}${time %A} $font${color1}${time %d}$color ${time %B} ${time %Y}$font
 ${voffset -48}
