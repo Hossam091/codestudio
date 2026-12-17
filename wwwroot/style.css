@@ -3,12 +3,13 @@
 
 /* ============ Visual Studio 2022 dark shell ============ */
 :root{
-  --vs-titlebar:#2d2d30;--vs-menubar:#2d2d30;--vs-toolbar:#2d2d30;--vs-chrome-hover:#3e3e42;
-  --vs-panel:#252526;--vs-panel-alt:#2d2d30;--vs-editor:#1e1e1e;--vs-editordeep:#1b1b1c;
+  --vs-titlebar:#1f1f1f;--vs-menubar:#1f1f1f;--vs-toolbar:#1f1f1f;--vs-chrome-hover:#3d3d3d;
+  --vs-panel:#1f1f1f;--vs-panel-alt:#1f1f1f;--vs-editor:#1e1e1e;--vs-editordeep:#1b1b1c;
+  --vs-tab-active:#3d3d3d;--vs-statusbar:#424242;--vs-play:#8ae28a;
   --vs-border:#3f3f46;--vs-line:#333337;--vs-line-soft:#2b2b2e;
   --vs-text:#f1f1f1;--vs-text-dim:#c9c9c9;--vs-muted:#9a9a9a;--vs-dim:#7a7a7a;
-  --vs-blue:#007acc;--vs-blue-hover:#1c97ea;--vs-blue-soft:#094771;--vs-btn:#0e639c;--vs-btn-hover:#1177bb;
-  --vs-accent:#007acc;
+  --vs-blue:#0090c8;--vs-blue-hover:#2aa7d8;--vs-blue-soft:#3f3f46;--vs-btn:#0e639c;--vs-btn-hover:#1177bb;
+  --vs-accent:#0090c8;
   --vs-green:#89d185;--vs-red:#f48771;--vs-yellow:#cca700;--vs-cyan:#75beff;
   --panel-height:250px;
   --ui-font:Inter,'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,'Noto Sans',Roboto,sans-serif;
@@ -80,7 +81,12 @@ kbd{font-family:var(--mono-font);font-size:10px;line-height:1;padding:2px 4px;bo
 .vs-tool:hover{background:var(--vs-chrome-hover);color:#fff}
 .vs-tool-sep{width:1px;height:18px;background:var(--vs-border);margin:0 5px;flex-shrink:0}
 .vs-tool-spacer{flex:1;min-width:6px}
-.run-button{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:2px;background:var(--vs-btn);color:#fff;font-size:12px;flex-shrink:0}
+.run-button{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:2px;background:transparent;color:#f1f1f1;font-size:12px;flex-shrink:0;border:1px solid transparent}
+.run-button .icon{color:var(--vs-play)}
+.run-button:hover{background:var(--vs-chrome-hover);border-color:#4a4a4f}
+.run-button:disabled{color:#8a8a8a}
+.run-button:disabled .icon{color:#5d7a5d}
+.run-button kbd{border-color:#4a4a4f;background:#2b2b2b}
 .run-button:hover:not(:disabled){background:var(--vs-btn-hover)}
 .run-button .icon{width:12px;height:12px;fill:currentColor;stroke:none}
 .run-button kbd{background:#ffffff1a;border-color:#ffffff33;color:#e6f2fb}
@@ -115,7 +121,7 @@ kbd{font-family:var(--mono-font);font-size:10px;line-height:1;padding:2px 4px;bo
 .file-total{font-size:10px;color:var(--vs-muted);background:#333337;border-radius:8px;padding:0 6px;margin-inline-start:auto;line-height:15px}
 .file-tree{display:flex;flex-direction:column;padding:1px 0}
 .tree-file{display:flex;align-items:center;gap:6px;padding:2px 8px 2px 10px;padding-inline-start:28px;font-size:12px;color:var(--vs-text-dim);text-align:start;border-radius:0;position:relative;min-height:23px}
-.tree-file:hover{background:#2a2a2d}
+.tree-file:hover{background:#2b2b2b}
 .tree-file.selected{background:var(--vs-blue-soft);color:#fff}
 .tree-file.selected:before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:2px;background:var(--vs-blue)}
 .file-indicator{width:5px;height:5px;border-radius:50%;margin-inline-start:auto;background:transparent}
@@ -152,9 +158,9 @@ kbd{font-family:var(--mono-font);font-size:10px;line-height:1;padding:2px 4px;bo
 .file-tabs::-webkit-scrollbar{height:0}
 .editor-tab{display:flex;align-items:center;gap:6px;padding:0 12px;font-size:12px;color:var(--vs-text-dim);background:transparent;border-inline-end:1px solid var(--vs-line);position:relative;white-space:nowrap;max-width:230px}
 .editor-tab span:not(.file-icon):not(.tab-dot){overflow:hidden;text-overflow:ellipsis}
-.editor-tab:not(.active):hover{background:#3a3a3d;color:#fff}
-.editor-tab.active{background:var(--vs-editor);color:#fff}
-.editor-tab.active:before{content:"";position:absolute;inset-inline:0;top:0;height:2px;background:var(--vs-blue)}
+.editor-tab:not(.active):hover{background:#2b2b2b;color:#fff}
+.editor-tab.active{background:var(--vs-tab-active);color:#fff}
+.editor-tab.active:before{content:"";position:absolute;inset-inline:0;top:0;height:1px;background:#555559}
 .tab-dot{width:4px;height:4px;border-radius:50%;background:transparent}
 .editor-tab.active .tab-dot{background:var(--vs-yellow)}
 .add-tab{align-self:center;margin:0 4px}
@@ -253,7 +259,7 @@ kbd{font-family:var(--mono-font);font-size:10px;line-height:1;padding:2px 4px;bo
 .problem-position{font-family:var(--mono-font);font-size:10px;color:var(--vs-dim)}
 
 /* ============ status bar ============ */
-.statusbar{height:22px;min-height:22px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--vs-blue);color:#fff;font-size:11px;padding:0 8px;flex-shrink:0}
+.statusbar{height:22px;min-height:22px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--vs-statusbar);color:#f1f1f1;font-size:11px;padding:0 8px;flex-shrink:0}
 .status-right,.status-left{display:flex;align-items:center;gap:10px;min-width:0}
 .status-left{gap:12px}
 .status-right{overflow:hidden}
@@ -362,7 +368,7 @@ kbd{font-family:var(--mono-font);font-size:10px;line-height:1;padding:2px 4px;bo
 .recent-project-meta .icon{width:10px;height:10px}
 .start-side-note{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:16px;font-size:10px;color:var(--vs-dim);border-top:1px solid var(--vs-line)}
 .start-side-note .tiny-dot{width:5px;height:5px;background:var(--vs-muted)}
-.start-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;height:24px;min-height:24px;padding:0 10px;background:var(--vs-blue);color:#eaf5fd;font-size:10.5px}
+.start-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;height:24px;min-height:24px;padding:0 10px;background:var(--vs-statusbar);color:#f1f1f1;font-size:10.5px}
 .start-footer-status{display:inline-flex;align-items:center;gap:5px}
 .start-footer-status .tiny-dot{width:5px;height:5px;background:#b6f0c4}
 .start-footer-meta{display:inline-flex;align-items:center;gap:5px}
@@ -564,3 +570,7 @@ dialog[open]{display:flex;flex-direction:column}
 @media (max-width:600px){
   .terminal-log .log-time{display:none}
 }
+
+/* Menu shortcut hints on the right of a menu item, as in Visual Studio. */
+.vs-menu-pop button .menu-shortcut{margin-inline-start:auto;color:var(--vs-muted);font-size:11px;padding-inline-start:18px}
+.vs-menu-pop button{display:flex;align-items:center;gap:6px}
