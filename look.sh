@@ -18,6 +18,7 @@
 #
 # Usage:
 #   bash look.sh            install and configure (safe to re-run)
+#   bash look.sh --repair   fix only the GTK theme and the dock conflict
 #   bash look.sh --check    report the packages and extensions this would install
 #   bash look.sh --status   show what is installed and applied
 #   bash look.sh --revert   remove all of it
@@ -45,6 +46,7 @@ ANURATI_ID="10gvi5tt1zPZrZxn-ui6QiYUJQyRcp1Wi"     # Anurati.otf
 DRIVE="https://drive.google.com/uc?export=download&id="
 
 TOKYO_REPO="https://github.com/Fausto-Korpsvart/Tokyo-Night-GTK-Theme"
+TOKYO_TARBALL="https://codeload.github.com/Fausto-Korpsvart/Tokyo-Night-GTK-Theme/tar.gz/refs/heads/master"
 REVERSAL_REPO="https://github.com/yeyushengfan258/Reversal-icon-theme"
 
 # verified against extensions.gnome.org: all three list "50" in shell_version_map
@@ -52,7 +54,8 @@ EXTENSIONS="dash-to-panel@jderose9.github.com compiz-alike-magic-lamp-effect@her
 
 PACKAGES="conky-all sassc git curl unzip dconf-cli fonts-inter"
 
-THEME_NAME="Tokyonight-Purple-Dark"
+# --tweaks storm is part of the name: the installer builds Tokyonight-Purple-Dark-Storm
+THEME_NAME="Tokyonight-Purple-Dark-Storm"
 ICON_THEME=""
 MODE="apply"
 
@@ -66,6 +69,7 @@ usage() { sed -n '2,/^set -uo pipefail/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'
 while [ $# -gt 0 ]; do
   case "$1" in
     --revert) MODE="revert" ;;
+    --repair) MODE="repair" ;;
     --status) MODE="status" ;;
     --check)  MODE="check" ;;
     -h|--help) usage ;;
@@ -216,6 +220,27 @@ enable_extensions() {
   info "extensions enabled: $(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
 }
 
+# Ubuntu Dock is a second dock extension: left on, it keeps drawing its own dock
+# on the left edge next to Dash to Panel's bottom panel. Nothing in the preset or
+# in Dash to Panel turns it off, so this does, and gs_set records the old list
+# for --revert.
+disable_ubuntu_dock() {
+  local cur items i want=""
+  cur=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null) || return 0
+  items=$(printf '%s' "$cur" | sed -e 's/^@as //' -e "s/[][']//g" | tr ',' ' ')
+  have gnome-extensions && gnome-extensions disable ubuntu-dock@ubuntu.com >/dev/null 2>&1
+  case " $items " in
+    *" ubuntu-dock@ubuntu.com "*) ;;
+    *) info "Ubuntu Dock is not in the enabled list; nothing else to turn off"; return 0 ;;
+  esac
+  for i in $items; do
+    [ "$i" = "ubuntu-dock@ubuntu.com" ] && continue
+    want="${want:+$want, }'$i'"
+  done
+  gs_set org.gnome.shell enabled-extensions "[$want]"
+  info "Ubuntu Dock turned off so only the Dash to Panel bottom panel shows (--revert puts it back)"
+}
+
 apply_dtp_preset() {
   local f="$SHARE_DIR/dash-to-panel-preset.txt"
   [ -s "$f" ] || return 0
@@ -232,18 +257,48 @@ apply_dtp_preset() {
 # ----------------------------------------------------------------- themes ---
 
 install_theme() {
-  local clone="$STATE_DIR/Tokyo-Night-GTK-Theme"
+  local src="$STATE_DIR/tokyo" tgz="$STATE_DIR/tokyo.tar.gz" err
   if [ -d "$THEME_DIR/$THEME_NAME" ]; then info "theme $THEME_NAME: already installed"; return 0; fi
   apt_install sassc >/dev/null 2>&1 || { warn "sassc missing, skipping the GTK theme"; return 0; }
-  if [ -d "$clone/.git" ]; then git -C "$clone" reset --hard -q >/dev/null 2>&1
-  else git clone --depth 1 "$TOKYO_REPO" "$clone" >/dev/null 2>&1 || { warn "could not clone the Tokyo Night theme"; return 0; }; fi
+
+  # The repo is a 421 MB checkout of 135k files; building the theme needs only
+  # themes/ (29 MB). Fetch the source tarball and unpack that one directory,
+  # with git as a fallback. A half-finished clone left a non-empty directory,
+  # and git then refuses every later attempt with "destination path already
+  # exists", so clear any leftover before trying again.
+  rm -rf "$STATE_DIR/Tokyo-Night-GTK-Theme"
+  if [ ! -f "$src/themes/install.sh" ]; then
+    rm -rf "$src"; mkdir -p "$src"
+    if ! { curl -fL --retry 3 --retry-delay 2 -o "$tgz" "$TOKYO_TARBALL" 2>"$STATE_DIR/tokyo.err" \
+           && tar xzf "$tgz" -C "$src" --strip-components=1 --wildcards '*/themes/*' 2>>"$STATE_DIR/tokyo.err"; }; then
+      info "the tarball download failed, trying git instead"
+      rm -rf "$src"; mkdir -p "$src"
+      if ! git clone --depth 1 "$TOKYO_REPO" "$src" 2>"$STATE_DIR/tokyo.err"; then
+        err=$(tr '\n' ' ' < "$STATE_DIR/tokyo.err" 2>/dev/null | cut -c1-300)
+        warn "could not fetch the Tokyo Night theme: ${err:-no error text}"
+        return 0
+      fi
+    fi
+    rm -f "$tgz"
+  fi
+  [ -f "$src/themes/install.sh" ] || { warn "the Tokyo Night source is incomplete; skipping the GTK theme"; return 0; }
+
   if [ -d "$GTK4_DIR" ] && [ ! -d "$BACKUP_DIR/gtk-4.0" ]; then cp -a "$GTK4_DIR" "$BACKUP_DIR/gtk-4.0"; fi
-  bash "$clone/themes/install.sh" -d "$THEME_DIR" -t purple -c dark -s standard -l --tweaks storm >/dev/null 2>&1
+  bash "$src/themes/install.sh" -d "$THEME_DIR" -t purple -c dark -s standard -l --tweaks storm >/dev/null 2>&1
   # the installer can exit 0 after a partial build, so judge it by its output
   if [ -s "$THEME_DIR/$THEME_NAME/gtk-3.0/gtk.css" ]; then
-    info "GTK theme: $THEME_NAME (plus the libadwaita link)"
+    info "GTK theme: $THEME_NAME ($(wc -c < "$THEME_DIR/$THEME_NAME/gtk-3.0/gtk.css") bytes in gtk-3.0/gtk.css, plus the libadwaita link)"
   else
     warn "the Tokyo Night build produced no gtk-3.0/gtk.css; keeping the current theme"
+  fi
+}
+
+apply_theme_setting() {
+  if [ -d "$THEME_DIR/$THEME_NAME" ]; then
+    gs_set org.gnome.desktop.interface gtk-theme "'$THEME_NAME'"
+    info "gtk-theme set to $THEME_NAME"
+  else
+    warn "the theme is not installed, leaving gtk-theme as it is"
   fi
 }
 
@@ -390,7 +445,7 @@ EOF
 }
 
 apply_look() {
-  gs_set org.gnome.desktop.interface gtk-theme "'$THEME_NAME'"
+  apply_theme_setting
   [ -n "$ICON_THEME" ] && gs_set org.gnome.desktop.interface icon-theme "'$ICON_THEME'"
   gs_set org.gnome.desktop.interface color-scheme "'prefer-dark'"
   if [ -s "$SHARE_DIR/wallpaper.jpg" ]; then
@@ -406,7 +461,7 @@ apply_look() {
 do_status() {
   local u
   say "Look"
-  printf '    %-24s %s\n' "gtk theme"   "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)"
+  printf '    %-24s %s\n' "gtk theme"   "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null) / $([ -s "$THEME_DIR/$THEME_NAME/gtk-3.0/gtk.css" ] && echo "$THEME_NAME built" || echo "$THEME_NAME missing")"
   printf '    %-24s %s\n' "icon theme"  "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)"
   printf '    %-24s %s\n' "wallpaper"   "$([ -s "$SHARE_DIR/wallpaper.jpg" ] && echo "$(wc -c < "$SHARE_DIR/wallpaper.jpg") bytes" || echo missing)"
   printf '    %-24s %s\n' "conky"       "$(pkg_present conky-all && echo installed || echo absent) / $(pgrep -c conky 2>/dev/null || echo 0) running"
@@ -474,6 +529,8 @@ do_revert() {
   fi
   rm -f "$APT_FILE"
 
+  rm -rf "$STATE_DIR/tokyo" "$STATE_DIR/tokyo.tar.gz" "$STATE_DIR/tokyo.err"
+  rm -rf "$STATE_DIR/Tokyo-Night-GTK-Theme"
   rm -rf "$BACKUP_DIR"
   rmdir "$STATE_DIR" 2>/dev/null
 
@@ -499,6 +556,17 @@ case "$MODE" in
   revert)
     do_revert
     ;;
+  repair)
+    say "Fixing the GTK theme and the dock conflict only"
+    install_theme
+    apply_theme_setting
+    disable_ubuntu_dock
+    cat <<'EOF'
+
+    Done. Nothing else was touched. Log out and back in to see the theme
+    everywhere and the left dock gone.
+EOF
+    ;;
   apply)
     say "Checking this release's archive"
     check_packages
@@ -512,6 +580,7 @@ case "$MODE" in
     say "GNOME Shell extensions"
     install_extensions
     enable_extensions
+    disable_ubuntu_dock
     apply_dtp_preset
 
     say "Theme and icons"
