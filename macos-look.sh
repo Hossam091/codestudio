@@ -248,10 +248,25 @@ set_wallpaper() {
   if [ -f "$src" ]; then cp -f "$src" "$WP" && ok "wallpaper: $(basename "$src")"; else warn "wallpaper source missing"; fi
 }
 
+SYSDIR=/usr/share/gnome-shell/extensions
+drop_system_copy() {
+  local u="$1" d="$SYSDIR/$u"
+  [ -d "$d" ] || return 0
+  case "$u" in
+    *ubuntu.com|*canonical.com|*rastersoft.com) warn "$u is a distro extension - left alone"; return 0 ;;
+  esac
+  if dpkg -S "$d" >/dev/null 2>&1; then
+    warn "$u also exists system-wide and comes from a package - leaving it; it may shadow the user copy"
+    return 0
+  fi
+  sudo rm -rf "$d" && ok "removed the system-wide copy of $u (it shadowed the user copy)"
+}
+
 install_extensions() {
   hdr "shell extensions"
   local u info url tmp="$STATE/ext"
   mkdir -p "$tmp"
+  for u in "${WANTED[@]}" "${DEAD_EXT[@]}"; do drop_system_copy "$u"; done
   for u in "${DEAD_EXT[@]}"; do
     if [ -d "$HOME/.local/share/gnome-shell/extensions/$u" ]; then
       gnome-extensions disable "$u" >/dev/null 2>&1
@@ -260,7 +275,7 @@ install_extensions() {
     fi
   done
   for u in "${WANTED[@]}"; do
-    if gnome-extensions list 2>/dev/null | grep -qx "$u"; then ok "present: $u"; INSTALLED_OK=1; continue; fi
+    if [ -d "$HOME/.local/share/gnome-shell/extensions/$u" ]; then ok "present: $u"; INSTALLED_OK=1; continue; fi
     info="$(curl -fsSL -A 'Mozilla/5.0' "https://extensions.gnome.org/extension-info/?uuid=$u&shell_version=$GNOME_VER" 2>/dev/null)"
     url="$(printf '%s' "$info" | sed -n 's/.*"download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
     if [ -z "$url" ]; then warn "no build of $u for GNOME $GNOME_VER - skipped"; continue; fi
@@ -486,6 +501,7 @@ do_revert() {
   for u in "${EXTENSIONS[@]}" "${DEAD_EXT[@]}"; do
     gnome-extensions disable "$u" >/dev/null 2>&1
     rm -rf "$HOME/.local/share/gnome-shell/extensions/$u"
+    drop_system_copy "$u"
   done
   ok "extensions removed"
 
