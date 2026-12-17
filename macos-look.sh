@@ -31,6 +31,7 @@ EXTENSIONS=(
   "compiz-alike-magic-lamp-effect@hermes83.github.com"
   "just-perfection-desktop@just-perfection"
   "globalmenu@ShiroOSL.github.io"
+  "global-menu@unmade.space"
   "appfield@adilhanney.com"
   "spotlight@nin"
 )
@@ -256,6 +257,17 @@ install_extensions() {
   done
 }
 
+compile_schemas() {
+  hdr "extension schemas"
+  local d n=0
+  for d in "$HOME/.local/share/gnome-shell/extensions"/*/schemas; do
+    [ -d "$d" ] || continue
+    [ -f "$d/gschemas.compiled" ] && continue
+    glib-compile-schemas "$d" >/dev/null 2>&1 && n=$((n+1))
+  done
+  ok "compiled $n schema sets (without this every user extension loads and then does nothing)"
+}
+
 enable_extensions() {
   hdr "enabling extensions"
   gs org.gnome.shell disable-user-extensions false
@@ -318,23 +330,29 @@ apply_look() {
   ok "dock at the bottom, magnification on, shrink mode"
 
   hdr "top bar (Apple menu + app menus on the left, clock on the right)"
+  # ShiroOSL draws the Apple/System menu; its own app menus stay off because Orbit draws those
   local g=/org/gnome/shell/extensions/globalmenu
-  dc $g/show-indicator true
   dc $g/show-logo-menu true
+  dc $g/show-indicator false
   dc $g/logo-distro-icon "'apple'"
+  dc $g/desktop-app-name "'Finder'"
   dc $g/hide-overview-button true
   dc $g/show-activities-item true
   dc $g/keep-activities-left true
-  dc $g/menu-app-enabled true
-  dc $g/menu-file-enabled true
-  dc $g/menu-edit-enabled true
-  dc $g/menu-view-enabled true
-  dc $g/menu-window-enabled true
-  dc $g/menu-help-enabled true
+  # Orbit: the focused window's own menus in the panel
+  local o=/org/gnome/shell/extensions/global-menu
+  dc $o/shortcut-menus-enabled true
+  dc $o/enable-fallback-menu true
+  dc $o/hide-app-name false
   local j=/org/gnome/shell/extensions/just-perfection
   dc $j/clock-menu-position 1
-  dc $j/clock-menu-position-offset 0
+  dc $j/clock-menu-position-offset 9
+  dc $j/activities-button false
   ok "Apple menu + app menus in the panel; clock moved to the right"
+
+  hdr "app grid"
+  dc /org/gnome/desktop/app-folders/folder-children "@as []"
+  ok "app folders cleared (Utilities/System/Tweaks are gone, apps go back to the grid)"
 
   hdr "effects"
   dc /org/gnome/shell/extensions/compiz-alike-magic-lamp-effect/effect "'default'"
@@ -381,6 +399,9 @@ verify() {
   [ -f "$HOME/.config/gtk-4.0/gtk.css" ] && ok "libadwaita override (Settings and GTK4 apps)" || { warn "libadwaita override missing"; bad=1; }
   for e in "${EXTENSIONS[@]}"; do
     [ -d "$HOME/.local/share/gnome-shell/extensions/$e" ] || { warn "extension missing: $e"; bad=1; }
+    if [ -d "$HOME/.local/share/gnome-shell/extensions/$e/schemas" ] && [ ! -f "$HOME/.local/share/gnome-shell/extensions/$e/schemas/gschemas.compiled" ]; then
+      warn "$e has no compiled schema - it would load and do nothing"; bad=1
+    fi
   done
   for e in "${DEAD_EXT[@]}"; do
     [ -d "$HOME/.local/share/gnome-shell/extensions/$e" ] && { warn "old extension still installed: $e"; bad=1; }
@@ -404,6 +425,8 @@ summary() {
   say "3) First login takes a few seconds while the shell builds its cache."
   say "4) Undo anytime:  bash $0 --revert"
   say "5) If the login screen ever fails to appear, press Ctrl+Alt+F3, log in there, and run that same --revert command."
+  say "6) If one thing still looks wrong after login, this shows the shell's own errors:"
+  say "   journalctl -f -o cat /usr/bin/gnome-shell   (then reproduce it)"
   say "log: $LOG"
 }
 
@@ -482,6 +505,7 @@ icon_coverage
 install_fonts
 set_wallpaper
 install_extensions
+compile_schemas
 dock_tweak
 enable_extensions
 apply_look
