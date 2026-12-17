@@ -19,6 +19,7 @@
 # Usage:
 #   bash look.sh            install and configure (safe to re-run)
 #   bash look.sh --repair   fix only the GTK theme and the dock conflict
+#   bash look.sh --doctor   print why extensions and conky are not running, then fix
 #   bash look.sh --check    report the packages and extensions this would install
 #   bash look.sh --status   show what is installed and applied
 #   bash look.sh --revert   remove all of it
@@ -29,11 +30,14 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/look"
 APT_FILE="$STATE_DIR/apt-added.txt"
 BACKUP_DIR="$STATE_DIR/backup"
 GS_FILE="$STATE_DIR/previous-gsettings.tsv"
-SHARE_DIR="$HOME/.local/share/look"
-THEME_DIR="$HOME/.local/share/themes"
-ICON_DIR="$HOME/.local/share/icons"
-FONT_DIR="$HOME/.local/share/fonts"
-EXT_DIR="$HOME/.local/share/gnome-shell/extensions"
+# GNOME scans $XDG_DATA_HOME, not a hardcoded ~/.local/share, so follow the
+# variable when it is set or everything lands in a directory nothing reads.
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
+SHARE_DIR="$DATA_DIR/look"
+THEME_DIR="$DATA_DIR/themes"
+ICON_DIR="$DATA_DIR/icons"
+FONT_DIR="$DATA_DIR/fonts"
+EXT_DIR="$DATA_DIR/gnome-shell/extensions"
 CONKY_DIR="$HOME/.config/conky"
 AUTOSTART="$HOME/.config/autostart/conky-look.desktop"
 GTK4_DIR="$HOME/.config/gtk-4.0"
@@ -70,6 +74,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --revert) MODE="revert" ;;
     --repair) MODE="repair" ;;
+    --doctor) MODE="doctor" ;;
     --status) MODE="status" ;;
     --check)  MODE="check" ;;
     -h|--help) usage ;;
@@ -173,7 +178,7 @@ install_extensions() {
   local ver uuid dir json dl
   ver=$(shell_major)
   [ -n "$ver" ] || { warn "cannot detect the GNOME Shell version; skipping extensions"; return 0; }
-  mkdir -p "$EXT_DIR"
+  mkdir -p "$EXT_DIR" "$SHARE_DIR"
   for uuid in $EXTENSIONS; do
     dir="$EXT_DIR/$uuid"
     if [ -d "$dir" ]; then info "$uuid: already installed"; continue; fi
@@ -321,24 +326,31 @@ install_icons() {
 }
 
 # ------------------------------------------------------------------ conky ---
-# Both configs are the author's, with two changes: output goes to Wayland
-# (out_to_x=no + out_to_wayland=yes, conky 1.22 man page) and the geometry is
-# pinned so nothing lands off a 1366x768 screen or under the bottom panel.
+# Both configs are the author's, with two changes: output goes through X11
+# (XWayland) instead of Wayland, and the geometry is pinned so nothing lands
+# off a 1366x768 screen or under the bottom panel.
+#
+# Why not conky's own Wayland output: that backend needs the wlr-layer-shell
+# protocol. The conky 1.22.2 binary carries the message "Compositor doesn't
+# support wlr-layer-shell-unstable-v1. Can't run conky.", and GNOME's mutter
+# does not implement that protocol (no zwlr_layer_shell symbol anywhere in
+# libmutter-18), so conky exits immediately on a GNOME Wayland session. XWayland
+# is the only route that draws.
 
 write_conky() {
   mkdir -p "$CONKY_DIR"
   cat > "$CONKY_DIR/conkyrc_time" <<'EOF'
-# look.sh — from the PosInTech "Clock" widget (conkyrc_time), Wayland output,
-# geometry fixed for 1366x768 with a 48px bottom panel.
-out_to_x no
-out_to_wayland yes
+# look.sh — from the PosInTech "Clock" widget (conkyrc_time), X11 output
+# through XWayland, geometry fixed for 1366x768 with a 48px bottom panel.
+out_to_x yes
+out_to_wayland no
 background no
 update_interval 15
 double_buffer yes
 no_buffers yes
 
 own_window yes
-own_window_type desktop
+own_window_type normal
 own_window_hints undecorated,below,sticky,skip_taskbar,skip_pager
 own_window_transparent yes
 own_window_argb_visual yes
@@ -380,16 +392,16 @@ EOF
 
   cat > "$CONKY_DIR/conkyrc_day" <<'EOF'
 # look.sh — from the PosInTech "Day" widget (Hermoso_Rc by Jesse Avalos),
-# Wayland output, positioned top-middle-right for a 1366x768 screen.
-out_to_x no
-out_to_wayland yes
+# X11 output through XWayland, positioned top-middle-right for a 1366x768 screen.
+out_to_x yes
+out_to_wayland no
 background no
 update_interval 60
 double_buffer yes
 no_buffers yes
 
 own_window yes
-own_window_type desktop
+own_window_type normal
 own_window_hints undecorated,below,sticky,skip_taskbar,skip_pager
 own_window_transparent yes
 own_window_argb_visual yes
@@ -420,7 +432,7 @@ default_color D6D5D4
 TEXT
 ${font Anurati:size=75}${color D6D5D4}${time %A}
 EOF
-  info "conky configs written to ~/.config/conky (Wayland output, 1366x768 geometry)"
+  info "conky configs written to ~/.config/conky (X11 through XWayland, 1366x768 geometry)"
 }
 
 write_autostart() {
@@ -464,7 +476,7 @@ do_status() {
   printf '    %-24s %s\n' "gtk theme"   "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null) / $([ -s "$THEME_DIR/$THEME_NAME/gtk-3.0/gtk.css" ] && echo "$THEME_NAME built" || echo "$THEME_NAME missing")"
   printf '    %-24s %s\n' "icon theme"  "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)"
   printf '    %-24s %s\n' "wallpaper"   "$([ -s "$SHARE_DIR/wallpaper.jpg" ] && echo "$(wc -c < "$SHARE_DIR/wallpaper.jpg") bytes" || echo missing)"
-  printf '    %-24s %s\n' "conky"       "$(pkg_present conky-all && echo installed || echo absent) / $(pgrep -c conky 2>/dev/null || echo 0) running"
+  printf '    %-24s %s\n' "conky"       "$(pkg_present conky-all && echo installed || echo absent) / $(conky_count) running"
   for u in $EXTENSIONS; do
     printf '    %-24s %s\n' "${u%%.*}" "$([ -d "$EXT_DIR/$u" ] && echo installed || echo absent)"
   done
@@ -540,6 +552,148 @@ do_revert() {
 EOF
 }
 
+# ---------------------------------------------------------------- doctor ---
+# Prints what is actually on the machine, then fixes what it can prove is wrong.
+
+conky_count() {
+  local n
+  n=$(pgrep -c conky 2>/dev/null)
+  printf '%s' "${n:-0}"
+}
+
+conky_to_x11() {
+  local f
+  for f in "$CONKY_DIR/conkyrc_time" "$CONKY_DIR/conkyrc_day"; do
+    [ -f "$f" ] || continue
+    sed -i -e 's/^out_to_x .*/out_to_x yes/' \
+           -e 's/^out_to_wayland .*/out_to_wayland no/' \
+           -e 's/^own_window_type .*/own_window_type normal/' "$f"
+    info "$(basename "$f"): now out_to_x yes, out_to_wayland no, own_window_type normal"
+  done
+  pkill -f "conkyrc_time" 2>/dev/null; pkill -f "conkyrc_day" 2>/dev/null
+  sleep 1
+  [ -x "$SHARE_DIR/start-conky.sh" ] && "$SHARE_DIR/start-conky.sh"
+  sleep 2
+  info "conky processes now: $(conky_count)"
+}
+
+do_doctor() {
+  local u dir ver jl out rc fixed=""
+  ver=$(shell_major)
+
+  say "1. Session and shell"
+  printf '    %-22s %s\n' "gnome-shell" "$(gnome-shell --version 2>/dev/null || echo unknown)"
+  printf '    %-22s %s\n' "session type" "${XDG_SESSION_TYPE:-unknown}"
+  printf '    %-22s %s\n' "XDG_DATA_HOME" "${XDG_DATA_HOME:-<unset, ~/.local/share is used>}"
+  printf '    %-22s %s\n' "gnome-extensions" "$(command -v gnome-extensions 2>/dev/null || echo 'NOT FOUND on PATH')"
+  printf '    %-22s %s\n' "that file belongs to" "$(dpkg -S /usr/bin/gnome-extensions 2>/dev/null | head -1 || echo 'no package owns it')"
+  printf '    %-22s %s\n' "glib-compile-schemas" "$(command -v glib-compile-schemas 2>/dev/null || echo 'NOT FOUND')"
+  printf '    %-22s %s\n' "unzip" "$(command -v unzip 2>/dev/null || echo 'NOT FOUND')"
+
+  say "2. The directory the shell scans for extensions"
+  info "$EXT_DIR"
+  if [ -d "$EXT_DIR" ]; then ls -la "$EXT_DIR" | sed 's/^/      /'
+  else warn "$EXT_DIR does not exist"; fi
+  for u in $EXTENSIONS; do
+    dir="$EXT_DIR/$u"
+    if [ -f "$dir/metadata.json" ]; then
+      printf '    %s\n      uuid in file:   %s\n      shell-version: %s\n      extension.js:  %s\n      schemas:       %s\n' \
+        "$u" \
+        "$(sed -n 's/.*"uuid"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$dir/metadata.json" | head -1)" \
+        "$(tr -d '\n ' < "$dir/metadata.json" | sed -n 's/.*"shell-version":\[\([^]]*\)\].*/\1/p')" \
+        "$([ -f "$dir/extension.js" ] && echo present || echo MISSING)" \
+        "$([ -f "$dir/schemas/gschemas.compiled" ] && echo compiled || echo 'none or not compiled')"
+    else
+      info "$u: metadata.json missing, this one needs a reinstall"
+    fi
+  done
+  [ -d /usr/share/gnome-shell/extensions ] && info "system-wide copies: $(ls /usr/share/gnome-shell/extensions 2>/dev/null | tr '\n' ' ')"
+  if [ "$DATA_DIR" != "$HOME/.local/share" ] && [ -d "$HOME/.local/share/gnome-shell/extensions" ]; then
+    warn "this session reads $DATA_DIR, but there is also a copy in $HOME/.local/share/gnome-shell/extensions that nothing will load"
+  fi
+
+  say "3. What the shell is told to load"
+  printf '    %-22s %s\n' "enabled-extensions" "$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
+  printf '    %-22s %s\n' "disabled-extensions" "$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null)"
+  printf '    %-22s %s\n' "disable-user-extensions" "$(gsettings get org.gnome.shell disable-user-extensions 2>/dev/null)"
+
+  say "4. What the shell itself said this boot"
+  jl=""
+  if have journalctl; then
+    jl=$(journalctl --user -b -o cat 2>/dev/null | grep -iE 'extension|dash-to-panel' | tail -20)
+    [ -n "$jl" ] || jl=$(journalctl -b -o cat 2>/dev/null | grep -i 'gnome-shell' | grep -i 'extension' | tail -20)
+  fi
+  if [ -n "$jl" ]; then printf '%s\n' "$jl" | sed 's/^/      /'
+  else info "no extension lines in this boot's journal"; fi
+
+  say "5. Fixing the extensions"
+  for u in $EXTENSIONS; do
+    dir="$EXT_DIR/$u"
+    [ -f "$dir/metadata.json" ] && grep -q "\"$ver\"" "$dir/metadata.json" && continue
+    [ -d "$dir" ] && { info "$u: removing the incomplete copy"; rm -rf "$dir"; fixed="$fixed $u"; }
+  done
+  install_extensions
+  for u in $EXTENSIONS; do
+    [ -d "$EXT_DIR/$u/schemas" ] && glib-compile-schemas "$EXT_DIR/$u/schemas" >/dev/null 2>&1
+  done
+  enable_extensions
+  disable_ubuntu_dock
+  case "$(gsettings get org.gnome.shell disable-user-extensions 2>/dev/null)" in
+    true) gs_set org.gnome.shell disable-user-extensions "false"; fixed="$fixed disable-user-extensions" ;;
+  esac
+  case "$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null)" in
+    *dash-to-panel*|*CoverflowAltTab*|*compiz-alike*)
+      gs_set org.gnome.shell disabled-extensions "[]"
+      info "cleared disabled-extensions, it was blocking one of ours"
+      fixed="$fixed disabled-extensions" ;;
+  esac
+
+  say "6. Conky"
+  printf '    %-22s %s\n' "binary" "$(command -v conky 2>/dev/null || echo 'NOT INSTALLED')"
+  if have conky; then conky --version 2>/dev/null | head -1 | sed 's/^/      /'; fi
+  printf '    %-22s %s\n' "autostart entry" "$([ -f "$AUTOSTART" ] && echo present || echo MISSING)"
+  printf '    %-22s %s\n' "start script" "$([ -x "$SHARE_DIR/start-conky.sh" ] && echo executable || echo 'missing or not executable')"
+  printf '    %-22s %s\n' "DISPLAY" "${DISPLAY:-<unset, no XWayland for this shell>}"
+  if have conky; then
+    [ -f "$AUTOSTART" ] || { write_autostart; info "autostart entry written"; fixed="$fixed autostart"; }
+    [ -x "$SHARE_DIR/start-conky.sh" ] || { write_autostart; info "start script written"; }
+    for u in conkyrc_time conkyrc_day; do
+      if [ ! -f "$CONKY_DIR/$u" ]; then write_conky; info "$u was missing, rewritten"; break; fi
+      info "$u: running it in the foreground for 8 seconds to see what it says"
+      out=$(timeout 8 conky -c "$CONKY_DIR/$u" 2>&1); rc=$?
+      printf '%s\n' "${out:-<it printed nothing>}" | tail -8 | sed 's/^/      /'
+      printf '    exit %s (124 means it was still drawing when the probe ended)\n' "$rc"
+      case "$out" in
+        *wlr-layer-shell*|*"Can't run conky"*)
+          info "that is the Wayland backend refusing: mutter has no wlr-layer-shell"
+          conky_to_x11
+          fixed="$fixed conky-x11"
+          break ;;
+      esac
+    done
+    case "$out" in
+      *wlr-layer-shell*) ;;
+      *)
+        if ! pgrep -f conkyrc >/dev/null 2>&1; then
+          [ -x "$SHARE_DIR/start-conky.sh" ] && "$SHARE_DIR/start-conky.sh"
+          sleep 2
+          info "conky processes now: $(conky_count)"
+        fi ;;
+    esac
+  fi
+
+  say "Result"
+  info "enabled now: $(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
+  info "conky now:   $(conky_count) process(es)"
+  [ -n "$fixed" ] && info "changed:$fixed"
+  cat <<'EOF'
+
+    If the extension lines above show a JS error for one of ours, that is the
+    real answer and it needs a code fix, not another run.
+    Log out and back in once for the panel; conky should already be on screen.
+EOF
+}
+
 # ------------------------------------------------------------------- main ---
 
 mkdir -p "$STATE_DIR" "$BACKUP_DIR"
@@ -566,6 +720,9 @@ case "$MODE" in
     Done. Nothing else was touched. Log out and back in to see the theme
     everywhere and the left dock gone.
 EOF
+    ;;
+  doctor)
+    do_doctor
     ;;
   apply)
     say "Checking this release's archive"
