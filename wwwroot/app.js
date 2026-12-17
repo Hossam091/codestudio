@@ -66,6 +66,7 @@ int main()
     let runId = null;
     let stdinClosed = false;
     let receivedExit = false;
+    let sawCompileError = false;
     let runLanguage;
     let runVersion;
     let runInput = '';
@@ -683,7 +684,6 @@ int main()
         switch (event.type) {
             case 'started': runId = data.id; break;
             case 'status':
-                appendLog(data.message, data.phase === 'running' ? 'success' : 'info');
                 if (data.phase === 'running') {
                     $('runLabel').textContent = 'Running';
                     const hasInput = !!runInput.length;
@@ -695,23 +695,27 @@ int main()
             case 'stdout': case 'stderr': appendOutput(data.text, event.type); break;
             case 'diagnostics':
                 if (models[runLanguage].getVersionId() === runVersion) setDiagnostics(runLanguage, data);
-                data.filter(d => d.severity === 'error').forEach(d => appendOutput(`${filenames[runLanguage]}:${d.line}:${d.column} ${d.code}: ${d.message}\n`, 'stderr'));
+                data.filter(d => d.severity === 'error').forEach(d => {
+                    sawCompileError = true;
+                    appendOutput(`${filenames[runLanguage]}:${d.line}:${d.column} ${d.code}: ${d.message}\n`, 'stderr');
+                });
                 break;
             case 'error': appendLog(data.message, 'error'); break;
             case 'exit': {
                 receivedExit = true;
                 const time = data.elapsed < 1000 ? `${data.elapsed} ms` : `${(data.elapsed / 1000).toFixed(2)} s`;
-                const messages = {
-                    'build-error': '========== Build: 0 succeeded, 1 failed, 0 up-to-date, 0 skipped ==========\nBuild FAILED. See the Error List for details.',
+                // The console shows the program's own output. A clean exit says nothing at all;
+                // only a failure is reported, and a compile error is already printed above.
+                const exitCode = Number.isFinite(data.code) ? data.code : -1;
+                const notes = {
+                    'build-error': sawCompileError ? '' : 'Build failed.',
                     'stopped': 'The program was stopped by the user.',
                     'timeout': 'The program exceeded the time limit and was stopped.',
                     'disconnected': 'The program stopped because the connection was lost.',
                     'error': 'The program ended with an error.'
                 };
-                const success = data.reason === 'completed' && data.code === 0;
-                const exitCode = Number.isFinite(data.code) ? data.code : -1;
-                const exitLine = `The program '[${runId || 'local'}] ${filenames[runLanguage] || 'program'}' has exited with code ${exitCode} (0x${(exitCode >>> 0).toString(16)}).`;
-                appendLog(success ? `========== Build: 1 succeeded, 0 failed, 0 up-to-date, 0 skipped ==========\n${exitLine}` : (messages[data.reason] || exitLine), success ? 'success' : 'error');
+                const note = notes[data.reason] ?? (exitCode === 0 ? '' : `The program '[${runId || 'local'}] ${filenames[runLanguage] || 'program'}' has exited with code ${exitCode} (0x${(exitCode >>> 0).toString(16)}).`);
+                if (note) appendLog(note, 'error');
                 $('executionTime').classList.remove('hidden');
                 $('executionTime').querySelector('span').textContent = time;
                 setRunning(false);
@@ -732,11 +736,11 @@ int main()
         runInput = inputData[language] || '';
         runCloseInput = !!runInput.length && $('closeStdin').checked;
         receivedExit = false;
+        sawCompileError = false;
         stdinClosed = false;
         clearTerminal();
         showPanel('output');
         setRunning(true);
-        appendLog(`------ Build started: Project: ${currentProject.name}, Configuration: Debug ------`, 'info');
         openOutputWindow();
         runController = new AbortController();
         const controller = runController;
