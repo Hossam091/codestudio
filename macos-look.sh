@@ -5,6 +5,7 @@
 #    bash macos-look.sh --revert     -> رجوع لأوبنتو الأصلي
 #    --no-gdm         سيب شاشة اللوجين زي ما هي
 #    --keep-arabic    سيب لغة النظام عربي (بس الديسكتوب هيفضل معكوس زي ما هو)
+#    --safe           ركّب الآمن بس (ثيم/أيقونات/كيرسور/دوك/ساعة) واسيب الشريط والتطبيقات بعدين
 #    --wallpaper IMG  خلفية من عندك بدل خلفية الثيم
 #  يشترط أوبنتو/جينوم 44..52 (بيتأكد قبل أي تعديل)
 # =============================================================================
@@ -41,6 +42,13 @@ DEAD_EXT=(
   "search-light@icedman.github.com"
 )
 KEEP_ARABIC=0
+SAFE_MODE=0
+INSTALLED_OK=0
+RISKY_EXT=(
+  "globalmenu@ShiroOSL.github.io"
+  "global-menu@unmade.space"
+  "appfield@adilhanney.com"
+)
 
 DO_GDM=1; CUSTOM_WP=""; MODE="apply"
 while [ $# -gt 0 ]; do
@@ -48,10 +56,19 @@ while [ $# -gt 0 ]; do
     --revert)    MODE="revert"; shift ;;
     --no-gdm)    DO_GDM=0; shift ;;
     --keep-arabic) KEEP_ARABIC=1; shift ;;
+    --safe)      SAFE_MODE=1; shift ;;
     --wallpaper) CUSTOM_WP="${2:-}"; shift 2 ;;
-    -h|--help)   sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help)   sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "unknown option: $1"; exit 2 ;;
   esac
+done
+
+WANTED=()
+for _e in "${EXTENSIONS[@]}"; do
+  if [ "$SAFE_MODE" = "1" ]; then
+    case " ${RISKY_EXT[*]} " in *" $_e "*) continue ;; esac
+  fi
+  WANTED+=("$_e")
 done
 
 c_r=$'\033[0m'; c_g=$'\033[1;32m'; c_y=$'\033[1;33m'; c_e=$'\033[1;31m'; c_b=$'\033[1;34m'
@@ -242,8 +259,8 @@ install_extensions() {
       ok "removed $u (does not support GNOME $GNOME_VER)"
     fi
   done
-  for u in "${EXTENSIONS[@]}"; do
-    if gnome-extensions list 2>/dev/null | grep -qx "$u"; then ok "present: $u"; continue; fi
+  for u in "${WANTED[@]}"; do
+    if gnome-extensions list 2>/dev/null | grep -qx "$u"; then ok "present: $u"; INSTALLED_OK=1; continue; fi
     info="$(curl -fsSL -A 'Mozilla/5.0' "https://extensions.gnome.org/extension-info/?uuid=$u&shell_version=$GNOME_VER" 2>/dev/null)"
     url="$(printf '%s' "$info" | sed -n 's/.*"download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
     if [ -z "$url" ]; then warn "no build of $u for GNOME $GNOME_VER - skipped"; continue; fi
@@ -253,7 +270,7 @@ install_extensions() {
       warn "$u does not support GNOME $GNOME_VER - skipped"
       continue
     fi
-    if gnome-extensions install --force "$tmp/$u.zip" >/dev/null 2>&1; then ok "installed $u"; else warn "could not install $u"; fi
+    if gnome-extensions install --force "$tmp/$u.zip" >/dev/null 2>&1; then ok "installed $u"; INSTALLED_OK=1; else warn "could not install $u"; fi
   done
 }
 
@@ -275,13 +292,18 @@ enable_extensions() {
   cur="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
   list="$(printf '%s' "$cur" | tr -d "[]'" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
           | grep -v '^$' | grep -v '^@' | grep -v '^ubuntu-dock@ubuntu.com$' || true)"
-  local d kept=""
+  local d kept="" excl="${DEAD_EXT[*]}"
+  [ "$SAFE_MODE" = "1" ] && excl="$excl ${RISKY_EXT[*]}"
   for d in $list; do
-    case " ${DEAD_EXT[*]} " in *" $d "*) continue ;; esac
+    case " $excl " in *" $d "*) continue ;; esac
     kept="$kept$d"$'\n'
   done
+  if [ "$SAFE_MODE" = "1" ]; then
+    for d in "${RISKY_EXT[@]}"; do gnome-extensions disable "$d" >/dev/null 2>&1; done
+    ok "--safe: Apple menu, app menus and the Launchpad grid are switched off"
+  fi
   list="$kept"
-  final="$( { printf '%s\n' "$list"; printf '%s\n' "${EXTENSIONS[@]}"; } | sed '/^$/d' | sort -u \
+  final="$( { printf '%s\n' "$list"; printf '%s\n' "${WANTED[@]}"; } | sed '/^$/d' | sort -u \
           | sed "s/^/'/;s/$/'/" | paste -sd, - )"
   [ -n "$final" ] && gs org.gnome.shell enabled-extensions "[$final]"
   gnome-extensions disable ubuntu-dock@ubuntu.com >/dev/null 2>&1 && ok "Ubuntu Dock off (Dash to Dock replaces it)"
@@ -329,26 +351,31 @@ apply_look() {
   dc $d/show-delay 0.15;                     dc $d/require-pressure-to-show false
   ok "dock at the bottom, magnification on, shrink mode"
 
-  hdr "top bar (Apple menu + app menus on the left, clock on the right)"
-  # ShiroOSL draws the Apple/System menu; its own app menus stay off because Orbit draws those
-  local g=/org/gnome/shell/extensions/globalmenu
-  dc $g/show-logo-menu true
-  dc $g/show-indicator false
-  dc $g/logo-distro-icon "'apple'"
-  dc $g/desktop-app-name "'Finder'"
-  dc $g/hide-overview-button true
-  dc $g/show-activities-item true
-  dc $g/keep-activities-left true
-  # Orbit: the focused window's own menus in the panel
-  local o=/org/gnome/shell/extensions/global-menu
-  dc $o/shortcut-menus-enabled true
-  dc $o/enable-fallback-menu true
-  dc $o/hide-app-name false
+  hdr "top bar"
+  if [ "$SAFE_MODE" = "0" ]; then
+    # ShiroOSL draws the Apple/System menu; its own app menus stay off because Orbit draws those
+    local g=/org/gnome/shell/extensions/globalmenu
+    dc $g/show-logo-menu true
+    dc $g/show-indicator false
+    dc $g/logo-distro-icon "'apple'"
+    dc $g/desktop-app-name "'Finder'"
+    dc $g/hide-overview-button true
+    dc $g/show-activities-item true
+    dc $g/keep-activities-left true
+    # Orbit: the focused window's own menus in the panel
+    local o=/org/gnome/shell/extensions/global-menu
+    dc $o/shortcut-menus-enabled true
+    dc $o/enable-fallback-menu true
+    dc $o/hide-app-name false
+    ok "Apple menu + app menus in the panel"
+  else
+    warn "--safe: Apple menu and app menus skipped; the theme's Apple icon stays in the corner"
+  fi
   local j=/org/gnome/shell/extensions/just-perfection
   dc $j/clock-menu-position 1
   dc $j/clock-menu-position-offset 9
   dc $j/activities-button false
-  ok "Apple menu + app menus in the panel; clock moved to the right"
+  ok "clock moved to the right"
 
   hdr "app grid"
   dc /org/gnome/desktop/app-folders/folder-children "@as []"
@@ -397,7 +424,7 @@ verify() {
   [ -d "$HOME/.local/share/icons/$ICON_THEME" ] && ok "icons: $ICON_THEME" || { warn "icon theme missing"; bad=1; }
   [ -d "$HOME/.local/share/icons/$CURSOR_THEME" ] && ok "cursors: $CURSOR_THEME" || { warn "cursor theme missing"; bad=1; }
   [ -f "$HOME/.config/gtk-4.0/gtk.css" ] && ok "libadwaita override (Settings and GTK4 apps)" || { warn "libadwaita override missing"; bad=1; }
-  for e in "${EXTENSIONS[@]}"; do
+  for e in "${WANTED[@]}"; do
     [ -d "$HOME/.local/share/gnome-shell/extensions/$e" ] || { warn "extension missing: $e"; bad=1; }
     if [ -d "$HOME/.local/share/gnome-shell/extensions/$e/schemas" ] && [ ! -f "$HOME/.local/share/gnome-shell/extensions/$e/schemas/gschemas.compiled" ]; then
       warn "$e has no compiled schema - it would load and do nothing"; bad=1
@@ -418,6 +445,25 @@ verify() {
     || warn "some pieces failed - see the warnings above and $LOG"
 }
 
+log_enabled() {
+  hdr "enabled extensions"
+  local cur
+  cur="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
+  say "$cur"
+  printf '%s\n' "$cur" > "$STATE/enabled-extensions.txt" 2>/dev/null \
+    && ok "saved to $STATE/enabled-extensions.txt (so a crash can be traced to one of them)"
+}
+
+clear_safe_mode() {
+  local f="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/gnome-shell-disable-extensions"
+  [ -e "$f" ] || return 0
+  if [ "$INSTALLED_OK" = "1" ]; then
+    rm -f "$f" && ok "cleared GNOME's safe-mode flag, which an earlier shell crash had set"
+  else
+    warn "GNOME is in safe mode ($f) and this run installed nothing - leaving the flag alone"
+  fi
+}
+
 summary() {
   hdr "done"
   say "1) Log out and back in (or reboot). Extensions only load on a new session, and the language change lands at login too."
@@ -427,6 +473,9 @@ summary() {
   say "5) If the login screen ever fails to appear, press Ctrl+Alt+F3, log in there, and run that same --revert command."
   say "6) If one thing still looks wrong after login, this shows the shell's own errors:"
   say "   journalctl -f -o cat /usr/bin/gnome-shell   (then reproduce it)"
+  if [ "$SAFE_MODE" = "1" ]; then
+    say "6) This was a --safe run: the Apple menu, the app menus and the Launchpad grid are off. Add them one at a time later with a normal run."
+  fi
   say "log: $LOG"
 }
 
@@ -511,4 +560,6 @@ enable_extensions
 apply_look
 [ "$DO_GDM" = "1" ] && install_gdm
 verify
+log_enabled
+clear_safe_mode
 summary
