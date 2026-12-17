@@ -4,6 +4,7 @@
 #    bash macos-look.sh              -> تركيب
 #    bash macos-look.sh --revert     -> رجوع لأوبنتو الأصلي
 #    --no-gdm         سيب شاشة اللوجين زي ما هي
+#    --keep-arabic    سيب لغة النظام عربي (بس الديسكتوب هيفضل معكوس زي ما هو)
 #    --wallpaper IMG  خلفية من عندك بدل خلفية الثيم
 #  يشترط أوبنتو/جينوم 44..52 (بيتأكد قبل أي تعديل)
 # =============================================================================
@@ -27,16 +28,25 @@ EXTENSIONS=(
   "user-theme@gnome-shell-extensions.gcampax.github.com"
   "dash-to-dock@micxgx.gmail.com"
   "blur-my-shell@aunetx"
-  "unite@hardpixel.eu"
   "compiz-alike-magic-lamp-effect@hermes83.github.com"
+  "just-perfection-desktop@just-perfection"
+  "globalmenu@ShiroOSL.github.io"
+  "appfield@adilhanney.com"
+  "spotlight@nin"
+)
+# extensions earlier versions of this script installed that do not support GNOME 50+
+DEAD_EXT=(
+  "unite@hardpixel.eu"
   "search-light@icedman.github.com"
 )
+KEEP_ARABIC=0
 
 DO_GDM=1; CUSTOM_WP=""; MODE="apply"
 while [ $# -gt 0 ]; do
   case "$1" in
     --revert)    MODE="revert"; shift ;;
     --no-gdm)    DO_GDM=0; shift ;;
+    --keep-arabic) KEEP_ARABIC=1; shift ;;
     --wallpaper) CUSTOM_WP="${2:-}"; shift 2 ;;
     -h|--help)   sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown option: $1"; exit 2 ;;
@@ -142,6 +152,53 @@ install_theme() {
     && ok "cursors" || warn "cursor installer returned an error"
 }
 
+set_ltr() {
+  hdr "layout direction"
+  if [ "$KEEP_ARABIC" = "1" ]; then
+    warn "--keep-arabic: language untouched. GNOME mirrors the whole desktop in Arabic, so the panel and the window buttons will stay on the right."
+    return
+  fi
+  local cur uid old
+  uid=$(id -u)
+  cur="$(sudo sed -n 's/^Language=//p' /var/lib/AccountsService/users/"$USER" 2>/dev/null | head -1)"
+  printf '%s\n' "$cur" > "$STATE/language.bak"
+  locale -a 2>/dev/null | grep -qix 'en_US.utf8' || sudo locale-gen en_US.UTF-8 >/dev/null 2>&1
+  if sudo gdbus call --system --dest org.freedesktop.Accounts \
+       --object-path "/org/freedesktop/Accounts/User$uid" \
+       --method org.freedesktop.Accounts.User.SetLanguage 'en_US.UTF-8' >/dev/null 2>&1; then
+    ok "session language -> English (US); this is what puts the panel and the window buttons on the left, the way macOS does it"
+  else
+    warn "could not change the session language automatically - set it in Settings > Region & Language > Language, or the desktop stays mirrored"
+  fi
+}
+
+icon_coverage() {
+  hdr "app icons the theme does not ship"
+  local theme="$HOME/.local/share/icons/WhiteSur" d icon target n=0
+  [ -d "$theme/apps/scalable" ] || { warn "icon theme folder missing - skipped"; return; }
+  for d in /usr/share/applications/*.desktop "$HOME/.local/share/applications"/*.desktop; do
+    [ -f "$d" ] || continue
+    icon="$(sed -n 's/^Icon=//p' "$d" 2>/dev/null | head -1)"
+    [ -n "$icon" ] || continue
+    case "$icon" in /*) continue ;; esac
+    [ -e "$theme/apps/scalable/$icon.svg" ] && continue
+    [ -e "$theme/apps/scalable/$icon.png" ] && continue
+    target=""
+    case "$icon" in
+      *[Ss]oftware*|*[Ss]tore*|snap-store*) target="softwarecenter-ubuntu" ;;
+      *[Uu]sage*|*[Mm]onitor*)               target="utilities-system-monitor" ;;
+      *[Ll]anguage*|*locale*|*[Ll]ocale*)    target="preferences-desktop-locale" ;;
+      *[Ff]irmware*|*[Uu]pdate*)             target="system-software-update" ;;
+      *[Ss]ecurity*|*[Ss]hield*)             target="preferences-security" ;;
+    esac
+    [ -n "$target" ] || continue
+    [ -e "$theme/apps/scalable/$target.svg" ] || continue
+    ln -sf "$target.svg" "$theme/apps/scalable/$icon.svg" && n=$((n+1))
+  done
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$theme" >/dev/null 2>&1
+  [ "$n" -gt 0 ] && ok "mapped $n stock app icons onto WhiteSur equivalents" || ok "no missing app icons found"
+}
+
 install_fonts() {
   hdr "fonts"
   UI_FONT="Inter"
@@ -177,17 +234,25 @@ install_extensions() {
   hdr "shell extensions"
   local u info url tmp="$STATE/ext"
   mkdir -p "$tmp"
+  for u in "${DEAD_EXT[@]}"; do
+    if [ -d "$HOME/.local/share/gnome-shell/extensions/$u" ]; then
+      gnome-extensions disable "$u" >/dev/null 2>&1
+      rm -rf "$HOME/.local/share/gnome-shell/extensions/$u"
+      ok "removed $u (does not support GNOME $GNOME_VER)"
+    fi
+  done
   for u in "${EXTENSIONS[@]}"; do
     if gnome-extensions list 2>/dev/null | grep -qx "$u"; then ok "present: $u"; continue; fi
     info="$(curl -fsSL -A 'Mozilla/5.0' "https://extensions.gnome.org/extension-info/?uuid=$u&shell_version=$GNOME_VER" 2>/dev/null)"
     url="$(printf '%s' "$info" | sed -n 's/.*"download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
     if [ -z "$url" ]; then warn "no build of $u for GNOME $GNOME_VER - skipped"; continue; fi
-    if curl -fsSL -A 'Mozilla/5.0' "https://extensions.gnome.org$url" -o "$tmp/$u.zip" 2>/dev/null \
-       && gnome-extensions install --force "$tmp/$u.zip" >/dev/null 2>&1; then
-      ok "installed $u"
-    else
-      warn "could not install $u"
+    curl -fsSL -A 'Mozilla/5.0' "https://extensions.gnome.org$url" -o "$tmp/$u.zip" 2>/dev/null || { warn "download failed: $u"; continue; }
+    # the extensions site serves the newest file even when it does not support this shell, so check the metadata
+    if ! unzip -p "$tmp/$u.zip" metadata.json 2>/dev/null | tr -d ' \n' | grep -q "\"$GNOME_VER\""; then
+      warn "$u does not support GNOME $GNOME_VER - skipped"
+      continue
     fi
+    if gnome-extensions install --force "$tmp/$u.zip" >/dev/null 2>&1; then ok "installed $u"; else warn "could not install $u"; fi
   done
 }
 
@@ -198,6 +263,12 @@ enable_extensions() {
   cur="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
   list="$(printf '%s' "$cur" | tr -d "[]'" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
           | grep -v '^$' | grep -v '^@' | grep -v '^ubuntu-dock@ubuntu.com$' || true)"
+  local d kept=""
+  for d in $list; do
+    case " ${DEAD_EXT[*]} " in *" $d "*) continue ;; esac
+    kept="$kept$d"$'\n'
+  done
+  list="$kept"
   final="$( { printf '%s\n' "$list"; printf '%s\n' "${EXTENSIONS[@]}"; } | sed '/^$/d' | sort -u \
           | sed "s/^/'/;s/$/'/" | paste -sd, - )"
   [ -n "$final" ] && gs org.gnome.shell enabled-extensions "[$final]"
@@ -246,20 +317,28 @@ apply_look() {
   dc $d/show-delay 0.15;                     dc $d/require-pressure-to-show false
   ok "dock at the bottom, magnification on, shrink mode"
 
-  hdr "top bar (Unite: app menu + window buttons)"
-  local u=/org/gnome/shell/extensions/unite
-  dc $u/show-appmenu true
-  dc $u/hide-window-titlebars "'maximized'"
-  dc $u/show-window-buttons "'always'"
-  dc $u/restrict-to-single-monitor false
-  dc $u/show-desktop-name false
-  dc $u/greyscale-icon false
-  ok "app menu in the panel"
+  hdr "top bar (Apple menu + app menus on the left, clock on the right)"
+  local g=/org/gnome/shell/extensions/globalmenu
+  dc $g/show-indicator true
+  dc $g/show-logo-menu true
+  dc $g/logo-distro-icon "'apple'"
+  dc $g/hide-overview-button true
+  dc $g/show-activities-item true
+  dc $g/keep-activities-left true
+  dc $g/menu-app-enabled true
+  dc $g/menu-file-enabled true
+  dc $g/menu-edit-enabled true
+  dc $g/menu-view-enabled true
+  dc $g/menu-window-enabled true
+  dc $g/menu-help-enabled true
+  local j=/org/gnome/shell/extensions/just-perfection
+  dc $j/clock-menu-position 1
+  dc $j/clock-menu-position-offset 0
+  ok "Apple menu + app menus in the panel; clock moved to the right"
 
   hdr "effects"
   dc /org/gnome/shell/extensions/compiz-alike-magic-lamp-effect/effect "'default'"
-  dc /org/gnome/shell/extensions/search-light/blur-background true
-  ok "genie minimize + Spotlight-style search (Super+Space)"
+  ok "genie minimize effect"
 
   if command -v flatpak >/dev/null 2>&1; then
     hdr "flatpak apps"
@@ -303,6 +382,13 @@ verify() {
   for e in "${EXTENSIONS[@]}"; do
     [ -d "$HOME/.local/share/gnome-shell/extensions/$e" ] || { warn "extension missing: $e"; bad=1; }
   done
+  for e in "${DEAD_EXT[@]}"; do
+    [ -d "$HOME/.local/share/gnome-shell/extensions/$e" ] && { warn "old extension still installed: $e"; bad=1; }
+  done
+  local bl
+  bl="$(gsettings get org.gnome.desktop.wm.preferences button-layout 2>/dev/null | sed "s/'//g")"
+  [ "$bl" = "close,minimize,maximize:" ] \
+    && ok "window buttons: close/minimise/maximise on the start side" || warn "button-layout not set"
   local cur_gtk
   cur_gtk="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)"
   cur_gtk="${cur_gtk//\'/}"; cur_gtk="${cur_gtk//\"/}"
@@ -313,18 +399,19 @@ verify() {
 
 summary() {
   hdr "done"
-  say "1) Log out and back in (or reboot). Extensions only load on a new session."
-  say "2) First login takes a few seconds while the shell builds its cache."
-  say "3) Undo anytime:  bash $0 --revert"
-  say "4) If the login screen ever fails to appear, press Ctrl+Alt+F3, log in there, and run that same --revert command."
+  say "1) Log out and back in (or reboot). Extensions only load on a new session, and the language change lands at login too."
+  say "2) The desktop language is now English (US). That is what keeps everything left-to-right the way macOS is; Arabic text and your Arabic keyboard still work. --revert puts the language back."
+  say "3) First login takes a few seconds while the shell builds its cache."
+  say "4) Undo anytime:  bash $0 --revert"
+  say "5) If the login screen ever fails to appear, press Ctrl+Alt+F3, log in there, and run that same --revert command."
   say "log: $LOG"
 }
 
 # ------------------------------------------------------------------ revert ---
 do_revert() {
   hdr "revert to stock Ubuntu"
-  local u
-  for u in "${EXTENSIONS[@]}"; do
+  local u old
+  for u in "${EXTENSIONS[@]}" "${DEAD_EXT[@]}"; do
     gnome-extensions disable "$u" >/dev/null 2>&1
     rm -rf "$HOME/.local/share/gnome-shell/extensions/$u"
   done
@@ -361,6 +448,13 @@ do_revert() {
     gs org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close'
     gs org.gnome.shell.extensions.user-theme name ''
   fi
+  if [ -f "$STATE/language.bak" ]; then
+    old="$(cat "$STATE/language.bak")"
+    sudo gdbus call --system --dest org.freedesktop.Accounts \
+      --object-path "/org/freedesktop/Accounts/User$(id -u)" \
+      --method org.freedesktop.Accounts.User.SetLanguage "${old:-}" >/dev/null 2>&1 \
+      && ok "session language restored${old:+ to $old}" || warn "restore the language in Settings > Region & Language"
+  fi
   gs org.gnome.shell disable-user-extensions false
   gnome-extensions enable ubuntu-dock@ubuntu.com >/dev/null 2>&1 && ok "Ubuntu Dock back on"
 
@@ -381,8 +475,10 @@ fi
 need_sudo
 backup_settings
 hdr "packages"
-apt_need git curl sassc libglib2.0-dev-bin dconf-cli gnome-shell-extension-prefs imagemagick libgtk-3-bin
+apt_need git curl unzip sassc libglib2.0-dev-bin dconf-cli gnome-shell-extension-prefs imagemagick libgtk-3-bin
+set_ltr
 install_theme
+icon_coverage
 install_fonts
 set_wallpaper
 install_extensions
