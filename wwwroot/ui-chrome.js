@@ -16,6 +16,7 @@
                     else if (act === 'run') { const button = $('runButton'); if (button) button.click(); }
                     else if (act === 'stop') { const button = $('stopButton'); if (button) button.click(); }
                     else if (act === 'find') { const button = $('searchButton'); if (button) button.click(); }
+                    else if (act === 'restore') studio && studio.restoreDefaultCode();
                     else if (act.startsWith('panel:')) {
                         const tab = document.querySelector('.panel-tab[data-panel="' + act.slice(6) + '"]');
                         if (tab) tab.click();

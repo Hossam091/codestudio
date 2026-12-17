@@ -80,6 +80,7 @@ int main()
     let currentProject = null;
     let pendingProject = null;
     let replaceModelContent = false;
+    let modelDirty = false;
     let saveQueue = Promise.resolve();
     let saveRevision = 0;
     let pickerMode = 'location';
@@ -304,6 +305,15 @@ int main()
         document.querySelectorAll('[data-template], [data-recent-path], #openProjectButton, #backToDetails, #browserSelectCurrent').forEach(button => button.disabled = value);
     }
 
+    // The code a brand new project starts from. A previous-session buffer only counts when it
+    // really holds code, so an empty or whitespace-only leftover can never blank a new project.
+    function startingCode(language) {
+        const previous = previousFiles[language];
+        const usePrevious = $('usePreviousCode').checked && hasCode(previous);
+        return usePrevious ? previous : defaults[language];
+    }
+    function hasCode(value) { return typeof value === 'string' && value.trim().length > 0; }
+
     async function createProject(language) {
         if (projectBusy) return;
         const buttons = [...document.querySelectorAll('[data-template]')];
@@ -315,9 +325,9 @@ int main()
             const project = await api('/api/projects/create', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: $('projectNameInput').value.trim(), location: $('projectLocationInput').value.trim(), language,
-                    code: $('usePreviousCode').checked && typeof previousFiles[language] === 'string' ? previousFiles[language] : defaults[language] })
+                    code: startingCode(language) })
             });
-            await activateProject(project);
+            await activateProject(project, { fresh: true });
         } catch (error) {
             $('languageCreateError').textContent = error.message;
             $('languageCreateError').classList.remove('hidden');
@@ -346,9 +356,9 @@ int main()
         }
     }
 
-    async function activateProject(project) {
+    async function activateProject(project, options = {}) {
         if (!editor) {
-            pendingProject = project;
+            pendingProject = { project, options };
             addRecentProject(project);
             $('runButton').disabled = true;
             showIdeScreen();
@@ -360,10 +370,17 @@ int main()
         currentProject = project;
         runInput = '';
         const cached = storage.get('project.' + project.id, {});
-        const recoverDraft = cached.dirty && typeof cached.code === 'string' && cached.code !== project.code;
+        const recoverDraft = cached.dirty && hasCode(cached.code) && cached.code !== project.code;
+        // A new project always opens with the template of its language, whatever the
+        // browser or the response left behind. An existing project keeps its own code.
+        const wanted = recoverDraft ? cached.code : project.code;
+        const content = hasCode(wanted) || (!options.fresh && typeof wanted === 'string') ? wanted : defaults[project.language];
+        const wroteTemplate = content !== project.code;
+        if (wroteTemplate) currentProject = project = { ...project, code: content };
         replaceModelContent = true;
-        models[project.language].setValue(recoverDraft ? cached.code : project.code);
+        models[project.language].setValue(content);
         replaceModelContent = false;
+        modelDirty = recoverDraft || wroteTemplate;
         switchLanguage(project.language);
         delete views[language];
         editor.setPosition({ lineNumber: 1, column: 1 });
@@ -401,7 +418,8 @@ int main()
         $('saveStatus').innerHTML = icon('cloud') + '<span>Project saved to disk</span>';
         scheduleAnalyze(80);
         cacheDraft();
-        if (recoverDraft) { toast('Your latest edits were restored from the browser copy.'); save(); }
+        if (recoverDraft) toast('Your latest edits were restored from the browser copy.');
+        if (recoverDraft || wroteTemplate) save();
     }
 
     function cacheDraft() {
@@ -414,10 +432,13 @@ int main()
     }
 
     function save() {
-        if (!currentProject || !models[language]) return Promise.resolve();
+        if (!currentProject || !models[currentProject.language]) return Promise.resolve();
         clearTimeout(saveTimer);
         const project = { ...currentProject };
         const code = models[project.language].getValue();
+        // Nothing is written until the buffer actually differs from what the project opened
+        // with, so a freshly opened project can never be overwritten by a stale buffer.
+        if (!modelDirty && code === project.code) return Promise.resolve({ saved: false, unchanged: true });
         const revision = ++saveRevision;
         cacheDraft();
         storage.set('recentProjects', storage.get('recentProjects', []).map(item => item.id === project.id ? { ...item, updatedAt: new Date().toISOString() } : item));
@@ -431,7 +452,10 @@ int main()
             if (!response.ok) throw new Error(result.error || 'Could not save the project to disk.');
             const cached = storage.get('project.' + project.id, {});
             if (cached.code === code) storage.set('project.' + project.id, { ...cached, dirty: false });
-            if (currentProject?.id === project.id) currentProject.code = code;
+            if (currentProject?.id === project.id) {
+                currentProject.code = code;
+                modelDirty = models[project.language].getValue() !== code;
+            }
             if (revision === saveRevision && currentProject?.id === project.id)
                 $('saveStatus').innerHTML = icon('cloud') + '<span>All changes saved</span>';
             return result;
@@ -446,7 +470,8 @@ int main()
     async function saveWithFeedback() {
         if (!currentProject) return;
         const result = await save();
-        toast(result ? 'Project saved to disk.' : 'Could not save to disk. A copy was kept in the browser when storage is available.');
+        if (result?.unchanged) toast('No changes to save.');
+        else toast(result ? 'Project saved to disk.' : 'Could not save to disk. A copy was kept in the browser when storage is available.');
     }
 
     function updateCursor() {
@@ -872,18 +897,26 @@ int main()
         };
         ['fontSizeSetting', 'minimapSetting', 'wrapSetting', 'timeoutSetting'].forEach(id => $(id).onchange = apply);
         $('saveSettings').onclick = () => { apply(); $('appDialog').close(); };
-        $('resetFile').onclick = () => {
-            showDialog('Restore default code?', '<p class="dialog-description">The current file goes back to the default template. You can undo this with Ctrl+Z.</p><div class="dialog-bottom"><button class="cancel-button" id="cancelReset">Cancel</button><button class="danger-button" id="confirmReset">Restore</button></div>');
-            $('cancelReset').onclick = showSettings;
-            $('confirmReset').onclick = () => {
-                editor.pushUndoStop();
-                editor.executeEdits('reset', [{ range: models[language].getFullModelRange(), text: defaults[language] }]);
-                editor.pushUndoStop();
-                $('appDialog').close();
-                editor.setPosition({ lineNumber: 1, column: 1 });
-                editor.revealLine(1);
-                toast('The default code was restored.');
-            };
+        $('resetFile').onclick = () => restoreDefaultCode(showSettings);
+    }
+
+    // Puts the template of the current language back into the file. Used by the Edit menu
+    // and by the button in Options; "back" reopens Options when that is where it started.
+    function restoreDefaultCode(back) {
+        if (!editor || !currentProject) { toast('Open a project first.'); return; }
+        const template = defaults[language];
+        showDialog('Restore default code?', '<p class="dialog-description">The current file goes back to the default template. You can undo this with Ctrl+Z.</p><div class="dialog-bottom"><button class="cancel-button" id="cancelReset">Cancel</button><button class="danger-button" id="confirmReset">Restore</button></div>', 'Edit');
+        $('cancelReset').onclick = () => { $('appDialog').close(); if (back) back(); };
+        $('confirmReset').onclick = () => {
+            const model = editor.getModel();
+            editor.pushUndoStop();
+            editor.executeEdits('reset', [{ range: model.getFullModelRange(), text: template }]);
+            editor.pushUndoStop();
+            $('appDialog').close();
+            editor.setPosition({ lineNumber: 1, column: 1 });
+            editor.revealLine(1);
+            editor.focus();
+            toast('The default code was restored.');
         };
     }
     $('settingsButton').onclick = showSettings;
@@ -956,7 +989,7 @@ int main()
     }
     checkConnection();
     connectionTimer = setInterval(checkConnection, 30000);
-    $('legacyImport').classList.toggle('hidden', !['csharp', 'cpp'].some(lang => typeof previousFiles[lang] === 'string' && previousFiles[lang] !== defaults[lang]));
+    $('legacyImport').classList.toggle('hidden', !['csharp', 'cpp'].some(lang => hasCode(previousFiles[lang]) && previousFiles[lang] !== defaults[lang]));
     showStartScreen();
     loadLocationOptions();
 
@@ -1001,10 +1034,11 @@ int main()
         });
         const stored = storage.get('files', {});
         for (const lang of ['csharp', 'cpp']) {
-            models[lang] = monaco.editor.createModel(typeof stored[lang] === 'string' ? stored[lang] : defaults[lang], lang, monaco.Uri.parse('file:///' + filenames[lang]));
+            models[lang] = monaco.editor.createModel(hasCode(stored[lang]) ? stored[lang] : defaults[lang], lang, monaco.Uri.parse('file:///' + filenames[lang]));
             models[lang].updateOptions({ tabSize: 4, insertSpaces: true });
             models[lang].onDidChangeContent(() => {
                 if (replaceModelContent || !currentProject || currentProject.language !== lang) return;
+                modelDirty = true;
                 cacheDraft();
                 if (language === lang) scheduleAnalyze();
                 $('saveStatus').innerHTML = icon('cloud') + '<span>Saving changes...</span>';
@@ -1040,8 +1074,8 @@ int main()
         $('stdinEditor').value = inputData[language] || '';
         switchLanguage(language);
         document.fonts.ready.then(() => monaco.editor.remeasureFonts());
-        window.codeStudio = { editor, models, run, stop, switchLanguage, showPanel, save, get project() { return currentProject; }, get language() { return language; }, get running() { return running; } };
-        if (pendingProject) { const project = pendingProject; pendingProject = null; activateProject(project); }
+        window.codeStudio = { editor, models, run, stop, switchLanguage, showPanel, save, restoreDefaultCode: () => restoreDefaultCode(), get project() { return currentProject; }, get language() { return language; }, get running() { return running; } };
+        if (pendingProject) { const pending = pendingProject; pendingProject = null; activateProject(pending.project, pending.options); }
     }, error => {
         console.error(error);
         $('editor').innerHTML = '<div class="editor-loading">The editor could not start. Reload the page.</div>';

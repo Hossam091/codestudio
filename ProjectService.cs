@@ -70,7 +70,10 @@ sealed class ProjectService
         var name = ValidateName(request.Name);
         var language = request.Language;
         if (language is not ("csharp" or "cpp")) throw new ProjectException("Choose the C# or the C++ template.");
-        if (request.Code is null || request.Code.Length > 100_000) throw new ProjectException("The project could not be created: the file content is not valid.");
+        // A new project always starts from the template of its language, so a client that sends
+        // no code, or an empty buffer, can never create an empty project file.
+        var code = string.IsNullOrWhiteSpace(request.Code) ? DefaultTemplate(language) : request.Code;
+        if (code.Length > 100_000) throw new ProjectException("The project could not be created: the file content is not valid.");
 
         var location = GetExistingDirectory(request.Location);
         var target = Path.GetFullPath(Path.Combine(location, name));
@@ -87,12 +90,12 @@ sealed class ProjectService
             var filename = language == "csharp" ? "Program.cs" : "main.cpp";
             var now = DateTimeOffset.UtcNow;
             var manifest = new ProjectManifest(1, id, name, language, filename, now, now);
-            File.WriteAllText(Path.Combine(staging, filename), request.Code, new System.Text.UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(staging, filename), code, new System.Text.UTF8Encoding(false));
             if (language == "csharp") WriteCSharpProject(staging, name);
             else WriteCppProject(staging, id);
             WriteManifest(staging, manifest);
             Directory.Move(staging, target);
-            return ToDocument(target, manifest, request.Code);
+            return ToDocument(target, manifest, code);
         }
         finally
         {
@@ -101,6 +104,11 @@ sealed class ProjectService
             catch (UnauthorizedAccessException) { }
         }
     }
+
+    // The same starting code the editor offers, used when a create request carries none.
+    private static string DefaultTemplate(string language) => language == "cpp"
+        ? "#include <iostream>\n\nusing namespace std;\n\nint main()\n{\n\n    return 0;\n}\n"
+        : "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Text.RegularExpressions;\n\nnamespace HelloWorld\n{\n    public class Program\n    {\n        public static void Main(string[] args)\n        {\n\n        }\n    }\n}\n";
 
     public ProjectDocument Open(string path)
     {
