@@ -392,26 +392,27 @@ EOF
 
   cat > "$CONKY_DIR/conkyrc_day" <<'EOF'
 # look.sh — from the PosInTech "Day" widget (Hermoso_Rc by Jesse Avalos),
-# X11 output through XWayland, positioned top-middle-right for a 1366x768 screen.
+# X11 output through XWayland, pinned to the top right for a 1366x768 screen.
 out_to_x yes
 out_to_wayland no
 background no
-update_interval 60
+update_interval 10
 double_buffer yes
 no_buffers yes
 
 own_window yes
 own_window_type normal
+own_window_title conky-day
 own_window_hints undecorated,below,sticky,skip_taskbar,skip_pager
 own_window_transparent yes
 own_window_argb_visual yes
 own_window_argb_value 0
 
-minimum_size 600 160
+minimum_size 0 0
 
-alignment top_middle
-gap_x 120
-gap_y 40
+alignment top_right
+gap_x 40
+gap_y 30
 
 border_inner_margin 0
 border_outer_margin 0
@@ -439,9 +440,27 @@ write_autostart() {
   mkdir -p "$(dirname "$AUTOSTART")" "$SHARE_DIR"
   cat > "$SHARE_DIR/start-conky.sh" <<'EOF'
 #!/bin/sh
-# look.sh — one Conky per widget, restarted only if not already running
-pgrep -f "conkyrc_day" >/dev/null 2>&1 || conky -c "$HOME/.config/conky/conkyrc_day" -d >/dev/null 2>&1
-pgrep -f "conkyrc_time" >/dev/null 2>&1 || conky -c "$HOME/.config/conky/conkyrc_time" -d >/dev/null 2>&1
+# look.sh — one Conky per widget. Starts only what is not already running and
+# writes what conky says to ~/.local/state/look/conky.log, so a widget that
+# refuses to start leaves the reason behind instead of dying silently.
+LOG="$HOME/.local/state/look/conky.log"
+mkdir -p "$(dirname "$LOG")"
+start() {
+  if pgrep -f "$1" >/dev/null 2>&1; then
+    echo "$(date '+%F %T') $1 already running" >>"$LOG"
+    return 0
+  fi
+  echo "$(date '+%F %T') starting $1" >>"$LOG"
+  conky -c "$HOME/.config/conky/$1" -d >>"$LOG" 2>&1
+  sleep 1
+  if pgrep -f "$1" >/dev/null 2>&1; then
+    echo "$(date '+%F %T') $1 is up" >>"$LOG"
+  else
+    echo "$(date '+%F %T') $1 did not stay up" >>"$LOG"
+  fi
+}
+start conkyrc_day
+start conkyrc_time
 EOF
   chmod +x "$SHARE_DIR/start-conky.sh"
   cat > "$AUTOSTART" <<EOF
@@ -555,6 +574,39 @@ EOF
 # ---------------------------------------------------------------- doctor ---
 # Prints what is actually on the machine, then fixes what it can prove is wrong.
 
+# If XDG_DATA_HOME is set, GNOME reads $XDG_DATA_HOME and never ~/.local/share.
+# An earlier run of this script wrote everything to ~/.local/share, so move it
+# where the session actually looks instead of installing a second copy.
+migrate_data_dir() {
+  local old="$HOME/.local/share" u f moved=0
+  [ "$DATA_DIR" = "$old" ] && return 0
+  [ -d "$old" ] || return 0
+  for u in $EXTENSIONS; do
+    [ -d "$old/gnome-shell/extensions/$u" ] || continue
+    mkdir -p "$DATA_DIR/gnome-shell/extensions"
+    rm -rf "$DATA_DIR/gnome-shell/extensions/$u"
+    mv "$old/gnome-shell/extensions/$u" "$DATA_DIR/gnome-shell/extensions/" && { info "moved $u into $DATA_DIR"; moved=1; }
+  done
+  for f in "$old"/themes/Tokyonight* "$old"/icons/Reversal-purple* "$old"/look; do
+    [ -e "$f" ] || continue
+    case "$f" in
+      */themes/*) mkdir -p "$DATA_DIR/themes"; rm -rf "$DATA_DIR/themes/$(basename "$f")"; mv "$f" "$DATA_DIR/themes/" ;;
+      */icons/*)  mkdir -p "$DATA_DIR/icons";  rm -rf "$DATA_DIR/icons/$(basename "$f")";  mv "$f" "$DATA_DIR/icons/" ;;
+      */look)     rm -rf "$DATA_DIR/look"; mv "$f" "$DATA_DIR/" ;;
+    esac
+    info "moved $(basename "$f") into $DATA_DIR"
+    moved=1
+  done
+  for f in JosefinSans-Regular.ttf Anurati.otf; do
+    [ -f "$old/fonts/$f" ] || continue
+    mkdir -p "$DATA_DIR/fonts"
+    mv "$old/fonts/$f" "$DATA_DIR/fonts/" && { info "moved $f into $DATA_DIR"; moved=1; }
+  done
+  have fc-cache && fc-cache -f >/dev/null 2>&1
+  rmdir "$old/gnome-shell/extensions" "$old/gnome-shell" "$old/themes" "$old/icons" "$old/fonts" 2>/dev/null
+  [ "$moved" = 1 ] || info "nothing was sitting in $old, nothing to move"
+}
+
 conky_count() {
   local n
   n=$(pgrep -c conky 2>/dev/null)
@@ -582,6 +634,7 @@ do_doctor() {
   ver=$(shell_major)
 
   say "1. Session and shell"
+  migrate_data_dir
   printf '    %-22s %s\n' "gnome-shell" "$(gnome-shell --version 2>/dev/null || echo unknown)"
   printf '    %-22s %s\n' "session type" "${XDG_SESSION_TYPE:-unknown}"
   printf '    %-22s %s\n' "XDG_DATA_HOME" "${XDG_DATA_HOME:-<unset, ~/.local/share is used>}"
@@ -625,6 +678,20 @@ do_doctor() {
   fi
   if [ -n "$jl" ]; then printf '%s\n' "$jl" | sed 's/^/      /'
   else info "no extension lines in this boot's journal"; fi
+  case "$jl" in
+    *dash-to-panel*)
+      case "$jl" in
+        *[Ee]rror*|*fail*|*Fail*|*cannot*|*undefined*)
+          info "dash-to-panel itself reported a problem above; resetting its settings to defaults and re-applying the author's preset, because one bad value can stop it loading"
+          if have dconf; then
+            dconf reset -f /org/gnome/shell/extensions/dash-to-panel/ 2>/dev/null
+            apply_dtp_preset
+            fixed="$fixed dash-to-panel-settings"
+          else
+            warn "dconf is not installed, cannot reset the panel settings"
+          fi ;;
+      esac ;;
+  esac
 
   say "5. Fixing the extensions"
   for u in $EXTENSIONS; do
@@ -654,32 +721,40 @@ do_doctor() {
   printf '    %-22s %s\n' "autostart entry" "$([ -f "$AUTOSTART" ] && echo present || echo MISSING)"
   printf '    %-22s %s\n' "start script" "$([ -x "$SHARE_DIR/start-conky.sh" ] && echo executable || echo 'missing or not executable')"
   printf '    %-22s %s\n' "DISPLAY" "${DISPLAY:-<unset, no XWayland for this shell>}"
+  printf '    %-22s %s\n' "running now" "$(pgrep -a conky 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+  printf '    %-22s %s\n' "Anurati resolves to" "$(fc-match Anurati 2>/dev/null || echo 'fontconfig missing')"
+  printf '    %-22s %s\n' "Josefin Sans resolves to" "$(fc-match 'Josefin Sans' 2>/dev/null || echo 'fontconfig missing')"
+  printf '    %-22s %s\n' "font files" "$(ls "$FONT_DIR" 2>/dev/null | tr '\n' ' ')"
   if have conky; then
     [ -f "$AUTOSTART" ] || { write_autostart; info "autostart entry written"; fixed="$fixed autostart"; }
     [ -x "$SHARE_DIR/start-conky.sh" ] || { write_autostart; info "start script written"; }
     for u in conkyrc_time conkyrc_day; do
       if [ ! -f "$CONKY_DIR/$u" ]; then write_conky; info "$u was missing, rewritten"; break; fi
+      info "$u: $(grep -E '^(out_to_x|out_to_wayland|own_window_type|alignment|gap_x|gap_y|minimum_size|xftfont)' "$CONKY_DIR/$u" | tr '\n' ' ')"
       info "$u: running it in the foreground for 8 seconds to see what it says"
       out=$(timeout 8 conky -c "$CONKY_DIR/$u" 2>&1); rc=$?
-      printf '%s\n' "${out:-<it printed nothing>}" | tail -8 | sed 's/^/      /'
+      printf '%s\n' "${out:-<it printed nothing>}" | tail -10 | sed 's/^/      /'
       printf '    exit %s (124 means it was still drawing when the probe ended)\n' "$rc"
       case "$out" in
         *wlr-layer-shell*|*"Can't run conky"*)
           info "that is the Wayland backend refusing: mutter has no wlr-layer-shell"
           conky_to_x11
-          fixed="$fixed conky-x11"
-          break ;;
+          fixed="$fixed conky-x11" ;;
       esac
     done
-    case "$out" in
-      *wlr-layer-shell*) ;;
-      *)
-        if ! pgrep -f conkyrc >/dev/null 2>&1; then
-          [ -x "$SHARE_DIR/start-conky.sh" ] && "$SHARE_DIR/start-conky.sh"
-          sleep 2
-          info "conky processes now: $(conky_count)"
-        fi ;;
-    esac
+    [ -x "$SHARE_DIR/start-conky.sh" ] && "$SHARE_DIR/start-conky.sh"
+    sleep 2
+    info "running after the restart: $(pgrep -a conky 2>/dev/null | tr '\n' ' ' | cut -c1-220)"
+    if [ -s "$STATE_DIR/conky.log" ]; then
+      info "what the start script logged:"
+      tail -8 "$STATE_DIR/conky.log" | sed 's/^/      /'
+    fi
+    if command -v xwininfo >/dev/null 2>&1; then
+      info "X windows with conky in the name (position and size):"
+      xwininfo -root -tree 2>/dev/null | grep -i conky | head -6 | sed 's/^/      /'
+    else
+      info "xwininfo is not installed here, so the window geometry cannot be printed"
+    fi
   fi
 
   say "Result"
@@ -730,6 +805,7 @@ EOF
 
     say "Installing packages"
     install_packages
+    migrate_data_dir
 
     say "Downloading the author's files"
     fetch_assets
