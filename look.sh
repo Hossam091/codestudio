@@ -178,7 +178,9 @@ install_extensions() {
       $SUDO rm -rf "/usr/share/gnome-shell/extensions/$uuid" || warn "could not remove the system copy of $uuid"
     fi
     json=$(curl -fsSL "https://extensions.gnome.org/extension-info/?uuid=${uuid}&shell_version=${ver}" 2>/dev/null)
-    dl=$(printf '%s' "$json" | grep -o '"download_url":"[^"]*"' | head -1 | cut -d'"' -f4)
+    # extensions.gnome.org returns "download_url": "/download-extension/..." — with a
+    # space after the colon, so match whitespace rather than an exact byte sequence
+    dl=$(printf '%s' "$json" | tr -d '\n' | sed -n 's/.*"download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
     if [ -z "$dl" ]; then warn "$uuid: no build offered for GNOME $ver, skipping"; continue; fi
     curl -fsSL "https://extensions.gnome.org${dl}" -o "$SHARE_DIR/ext.zip" 2>/dev/null \
       || { warn "$uuid: download failed"; continue; }
@@ -195,17 +197,23 @@ install_extensions() {
 }
 
 enable_extensions() {
-  local uuid list
-  list=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)
+  local uuid cur items i want
   for uuid in $EXTENSIONS; do
     [ -d "$EXT_DIR/$uuid" ] || continue
-    if ! has_line "$(printf '%s' "$list" | tr -d "[]' " | tr ',' '\n')" "$uuid"; then
-      gs_set org.gnome.shell enabled-extensions "$(printf '%s' "$list" | sed "s/]$/, '$uuid']/; s/\[\]/['$uuid']/")"
-      list=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)
-    fi
+    cur=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)
+    # gsettings prints "@as []", "[]" or "['a', 'b']"; reduce it to a space list
+    items=$(printf '%s' "$cur" | sed -e 's/^@as //' -e "s/[][']//g" | tr ',' ' ')
+    case " $items " in
+      *" $uuid "*) ;;
+      *)
+        want=""
+        for i in $items $uuid; do want="${want:+$want, }'$i'"; done
+        gs_set org.gnome.shell enabled-extensions "[$want]"
+        ;;
+    esac
     have gnome-extensions && gnome-extensions enable "$uuid" >/dev/null 2>&1
   done
-  info "extensions enabled"
+  info "extensions enabled: $(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)"
 }
 
 apply_dtp_preset() {
