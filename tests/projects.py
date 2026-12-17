@@ -30,11 +30,11 @@ def request(path, payload=None, expected=200):
 with tempfile.TemporaryDirectory(prefix="codestudio-projects-", dir="/tmp/opencode") as temp:
     root = Path(temp)
     source = {
-        "csharp": 'using System;\nConsole.WriteLine("مشروع محفوظ ✓");\n',
-        "cpp": '#include <iostream>\nint main(){std::cout << "مشروع محفوظ ✓" << std::endl;}\n',
+        "csharp": 'using System;\nConsole.WriteLine("Saved project ✓");\n',
+        "cpp": '#include <iostream>\nint main(){std::cout << "Saved project ✓" << std::endl;}\n',
     }
     for language, code in source.items():
-        name = "مشروع تجريبي " + language
+        name = "Café project " + language
         payload = dict(name=name, location=temp + "/", language=language, code=code)
         project = request("/api/projects/create", payload)
         directory = root / name
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix="codestudio-projects-", dir="/tmp/openco
             executable = directory / "program"
             subprocess.run(["g++", "-std=c++20", str(directory / "main.cpp"), "-o", str(executable)], check=True, capture_output=True, timeout=30)
             result = subprocess.run([str(executable)], capture_output=True, text=True, timeout=10)
-        assert result.returncode == 0 and "مشروع محفوظ ✓" in result.stdout, (result.stdout, result.stderr)
+        assert result.returncode == 0 and "Saved project ✓" in result.stdout, (result.stdout, result.stderr)
         print("PASS create, save, reopen, preserve existing files, native build:", language)
 
     browse = request("/api/projects/browse?path=" + urllib.parse.quote(temp + "/"))

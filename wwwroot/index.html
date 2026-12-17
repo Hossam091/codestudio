@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#2d2d30">
-  <meta name="description" content="مساحة برمجة عربية لتكتب وتشغّل C# وC++، مع محرر ذكي وأخطاء مباشرة وطرفية تفاعلية.">
-  <title>كود ستوديو — بيئة التطوير</title>
+  <meta name="description" content="A local C# and C++ development environment with an IntelliSense editor, live errors and an interactive console.">
+  <title>CodeStudio</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -51,8 +51,8 @@
   <main class="start-screen" id="startScreen">
     <header class="vs-titlebar start-titlebar">
       <span class="vs-titlebar-mark"><svg><use href="#i-code"/></svg></span>
-      <span class="vs-titlebar-caption">كود ستوديو</span>
-      <span class="vs-titlebar-note">بيئة تطوير محلية · .NET 10 · C++20</span>
+      <span class="vs-titlebar-caption">CodeStudio</span>
+      <span class="vs-titlebar-note">Local development environment &middot; .NET 10 &middot; C++20</span>
       <div class="vs-window-buttons" aria-hidden="true">
         <span class="vs-window-button"><svg><use href="#i-minimize"/></svg></span>
         <span class="vs-window-button"><svg><use href="#i-maximize"/></svg></span>
@@ -61,71 +61,70 @@
     </header>
 
     <div class="start-body">
-      <section class="start-create" aria-label="إعداد مشروع برمجي">
+      <section class="start-create" aria-label="Create a project">
         <div class="start-create-head">
           <span class="start-create-glyph"><svg class="icon"><use href="#i-plus"/></svg></span>
           <div class="start-create-title">
-            <h1 id="startPanelTitle">مشروع جديد</h1>
-            <p>مشروع C# أو C++ جديد، على جهازك.</p>
+            <h1 id="startPanelTitle">New Project</h1>
+            <p>Create a C# or C++ console app and start building.</p>
           </div>
           <span class="project-counter"><b id="projectCounter">01</b> / 02</span>
         </div>
         <div class="start-progress"><span class="progress-fill" id="progressFill"></span></div>
 
         <section class="wizard-step" id="detailsStep">
-          <span class="step-kicker">الخطوة ١ من ٢ · تكوين المشروع</span>
-          <h2>ابدأ بتفاصيل مشروعك</h2>
-          <p class="step-description">اختاري اسم المشروع والمجلد الذي سيُحفظ فيه.</p>
+          <span class="step-kicker">Step 1 of 2 &middot; Configure your new project</span>
+          <h2>Configure your new project</h2>
+          <p class="step-description">Choose a name for the project and the folder it is saved in.</p>
           <form id="projectDetailsForm" novalidate>
-            <label class="field-label" for="projectNameInput">اسم المشروع</label>
-            <div class="field-control"><input id="projectNameInput" name="projectName" type="text" value="مشروعي الأول" maxlength="80" autocomplete="off" placeholder="مثال: MyFirstApp" required></div>
-            <span class="field-hint">يظهر هذا الاسم للمشروع ومجلده على جهازك.</span>
-            <label class="field-label location-label" for="projectLocationInput">موقع الحفظ</label>
-            <div class="field-control location-control"><input id="projectLocationInput" name="projectLocation" dir="ltr" autocomplete="off" placeholder="اختاري مجلدًا على جهازك" required><button type="button" class="browse-button" id="browseLocationButton"><svg class="icon"><use href="#i-folder"/></svg><span>استعراض</span></button></div>
-            <span class="field-hint" id="locationHint">سيُنشأ مجلد جديد باسم المشروع داخل هذا الموقع.</span>
+            <label class="field-label" for="projectNameInput">Project name</label>
+            <div class="field-control"><input id="projectNameInput" name="projectName" type="text" value="ConsoleApp1" maxlength="80" autocomplete="off" placeholder="e.g. MyFirstApp" required></div>
+            <span class="field-hint">The project name and its folder on disk.</span>
+            <label class="field-label location-label" for="projectLocationInput">Location</label>
+            <div class="field-control location-control"><input id="projectLocationInput" name="projectLocation" dir="ltr" autocomplete="off" placeholder="Choose a folder on this machine" required><button type="button" class="browse-button" id="browseLocationButton"><svg class="icon"><use href="#i-folder"/></svg><span>Browse...</span></button></div>
+            <span class="field-hint" id="locationHint">A new folder with the project name will be created in this location.</span>
             <div class="form-error hidden" id="projectFormError" role="alert"></div>
-            <button class="create-next-button" type="submit"><span>التالي: اختاري لغة البرمجة</span><svg class="icon"><use href="#i-chevron"/></svg></button>
+            <button class="create-next-button" type="submit"><span>Next</span><svg class="icon"><use href="#i-chevron"/></svg></button>
           </form>
-          <div class="legacy-import hidden" id="legacyImport"><label class="checkbox-label"><input type="checkbox" id="usePreviousCode"><span>ابدئي بالكود السابق المحفوظ في المتصفح</span></label><small>يُنسخ كود اللغة التي تختارينها إلى المشروع الجديد.</small></div>
+          <div class="legacy-import hidden" id="legacyImport"><label class="checkbox-label"><input type="checkbox" id="usePreviousCode"><span>Start from the code saved in this browser</span></label><small>The code of the language you pick is copied into the new project.</small></div>
         </section>
 
         <section class="wizard-step hidden" id="languageStep">
-          <button type="button" class="wizard-back" id="backToDetails"><svg class="icon"><use href="#i-chevron"/></svg> تفاصيل المشروع</button>
-          <span class="step-kicker">الخطوة ٢ من ٢ · قالب المشروع</span>
-          <h2>قالب تطبيق سطر أوامر</h2>
-          <p class="step-description"><span id="languageStepProjectName">مشروعك</span> جاهز للبدء. اختاري قالب تطبيق سطر أوامر.</p>
+          <button type="button" class="wizard-back" id="backToDetails"><svg class="icon"><use href="#i-chevron"/></svg> Project details</button>
+          <span class="step-kicker">Step 2 of 2 &middot; Choose a template</span>
+          <h2>Console Application</h2>
+          <p class="step-description"><span id="languageStepProjectName">Your project</span> is ready. Pick the language for the console app.</p>
           <div class="language-cards">
-            <button class="language-card language-card-csharp" data-template="csharp"><span class="language-card-icon cs"><span>C#</span><i></i></span><span class="language-card-content"><span class="language-card-title">تطبيق C# لسطر الأوامر</span><span class="language-card-description">تطبيق .NET لسطر الأوامر</span><span class="language-card-runtime">.NET 10 · Roslyn</span></span><span class="language-card-action">ابدئي بـ C# <svg class="icon"><use href="#i-chevron"/></svg></span><span class="template-badge">CONSOLE APP</span></button>
-            <button class="language-card language-card-cpp" data-template="cpp"><span class="language-card-icon cpp"><span>C++</span><i></i></span><span class="language-card-content"><span class="language-card-title">تطبيق C++ لسطر الأوامر</span><span class="language-card-description">تطبيق C++ حديث وسريع</span><span class="language-card-runtime">C++20 · GCC 15</span></span><span class="language-card-action">ابدئي بـ C++ <svg class="icon"><use href="#i-chevron"/></svg></span><span class="template-badge">CONSOLE APP</span></button>
+            <button class="language-card language-card-csharp" data-template="csharp"><span class="language-card-icon cs"><span>C#</span><i></i></span><span class="language-card-content"><span class="language-card-title">Console App</span><span class="language-card-description">A .NET console application</span><span class="language-card-runtime">.NET 10 &middot; Roslyn</span></span><span class="language-card-action">Start with C# <svg class="icon"><use href="#i-chevron"/></svg></span><span class="template-badge">CONSOLE APP</span></button>
+            <button class="language-card language-card-cpp" data-template="cpp"><span class="language-card-icon cpp"><span>C++</span><i></i></span><span class="language-card-content"><span class="language-card-title">Console App</span><span class="language-card-description">A modern, fast C++ console application</span><span class="language-card-runtime">C++20 &middot; GCC 15</span></span><span class="language-card-action">Start with C++ <svg class="icon"><use href="#i-chevron"/></svg></span><span class="template-badge">CONSOLE APP</span></button>
           </div>
           <div class="form-error hidden" id="languageCreateError" role="alert"></div>
-          <div class="project-summary"><svg class="icon"><use href="#i-folder"/></svg><span><strong id="summaryName">مشروعي الأول</strong><small id="summaryLocation" dir="ltr"></small></span><span class="summary-ready"><i></i> حفظ محلي</span></div>
-          <p class="template-note"><svg class="icon"><use href="#i-info"/></svg>يتضمن كل قالب ملف المشروع الجاهز ومثال تشغيل بسيط.</p>
+          <div class="project-summary"><svg class="icon"><use href="#i-folder"/></svg><span><strong id="summaryName">ConsoleApp1</strong><small id="summaryLocation" dir="ltr"></small></span><span class="summary-ready"><i></i> Saved locally</span></div>
+          <p class="template-note"><svg class="icon"><use href="#i-info"/></svg>Every template includes the project file and a minimal runnable program.</p>
         </section>
       </section>
-
-      <aside class="start-side" aria-label="بدء الاستخدام والمشاريع الأخيرة">
-        <h2 class="start-side-title">بدء الاستخدام</h2>
-        <button type="button" class="start-action" id="openProjectButton"><svg class="icon"><use href="#i-folder"/></svg><span>فتح مشروع</span></button>
-        <button type="button" class="start-action start-action-muted" id="startTemplatesAction"><svg class="icon"><use href="#i-layout"/></svg><span>مشروع جديد</span></button>
-        <div class="start-divider"><span>المشاريع الأخيرة</span></div>
-        <div class="recent-projects" id="recentProjects"><div class="recent-empty"><span class="recent-empty-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span><strong>مشاريعك الأخيرة</strong><small>تظهر هنا المشاريع التي تفتحينها.</small></span></div></div>
-        <div class="start-side-note"><span class="tiny-dot"></span>كل شيء يعمل على جهازك، بلا حساب ولا سحابة.</div>
+      <aside class="start-side" aria-label="Get started and recent projects">
+        <h2 class="start-side-title">Get started</h2>
+        <button type="button" class="start-action" id="openProjectButton"><svg class="icon"><use href="#i-folder"/></svg><span>Open a project</span></button>
+        <button type="button" class="start-action start-action-muted" id="startTemplatesAction"><svg class="icon"><use href="#i-plus"/></svg><span>Create a new project</span></button>
+        <div class="start-divider"><span>Recent</span></div>
+        <div class="recent-projects" id="recentProjects"><div class="recent-empty"><span class="recent-empty-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span><strong>Recent projects</strong><small>Projects you open appear here.</small></span></div></div>
+        <div class="start-side-note"><span class="tiny-dot"></span>Everything runs on this machine, no account or cloud.</div>
       </aside>
     </div>
 
     <footer class="start-footer">
-      <span class="start-footer-status"><i class="tiny-dot"></i> جاهز</span>
-      <span class="start-footer-meta"><svg class="icon"><use href="#i-cloud"/></svg> مشاريعك وملفاتك تبقى على جهازك</span>
-      <span class="start-footer-brand">كود ستوديو <b>·</b> بيئة تطوير محلية</span>
+      <span class="start-footer-status"><i class="tiny-dot"></i> Ready</span>
+      <span class="start-footer-meta"><svg class="icon"><use href="#i-cloud"/></svg> Projects and files stay on this machine</span>
+      <span class="start-footer-brand">CodeStudio <b>&middot;</b> Local development environment</span>
     </footer>
   </main>
 
   <div class="ide-shell hidden" id="ideShell">
     <header class="vs-titlebar ide-titlebar">
       <span class="vs-titlebar-mark"><svg><use href="#i-code"/></svg></span>
-      <a href="/" class="brand" aria-label="كود ستوديو"><span>كود ستوديو</span></a>
-      <div class="project-location"><span class="workspace-dot"></span><span>مساحة العمل</span><svg class="icon breadcrumb-chevron"><use href="#i-chevron"/></svg><span class="project-title" id="projectTitle">مشروعي الأول</span><span class="local-badge">محلي</span></div>
+      <a href="/" class="brand" aria-label="CodeStudio"><span>CodeStudio</span></a>
+      <div class="project-location"><span class="workspace-dot"></span><span>Solution</span><svg class="icon breadcrumb-chevron"><use href="#i-chevron"/></svg><span class="project-title" id="projectTitle">ConsoleApp1</span><span class="local-badge">Local</span></div>
       <div class="vs-window-buttons" aria-hidden="true">
         <span class="vs-window-button"><svg><use href="#i-minimize"/></svg></span>
         <span class="vs-window-button"><svg><use href="#i-maximize"/></svg></span>
@@ -133,161 +132,161 @@
       </div>
     </header>
 
-    <nav class="vs-menubar" id="menuBar" aria-label="قوائم البرنامج">
+    <nav class="vs-menubar" id="menuBar" aria-label="Application menus">
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">ملف</button>
+        <button type="button" class="vs-menu-button">File</button>
         <div class="vs-menu-pop">
-          <button type="button" data-cmd="projectsButton">المشاريع — الصفحة الرئيسية</button>
-          <button type="button" data-cmd="openProjectButton">فتح مشروع…</button>
+          <button type="button" data-cmd="projectsButton">Close Project</button>
+          <button type="button" data-cmd="openProjectButton">Open Project...</button>
           <span class="vs-menu-sep"></span>
-          <button type="button" data-act="save">حفظ المشروع</button>
-          <button type="button" data-cmd="downloadButton">تحميل الكود</button>
+          <button type="button" data-act="save">Save Program.cs</button>
+          <button type="button" data-cmd="downloadButton">Download Code</button>
         </div>
       </div>
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">تحرير</button>
+        <button type="button" class="vs-menu-button">Edit</button>
         <div class="vs-menu-pop">
-          <button type="button" data-act="find">بحث في الكود…</button>
-          <button type="button" data-cmd="examplesButton">إدراج مثال جاهز…</button>
-          <button type="button" data-cmd="settingsButton">استعادة الكود الافتراضي…</button>
+          <button type="button" data-act="find">Find...</button>
+          <button type="button" data-cmd="examplesButton">Insert Snippet...</button>
+          <button type="button" data-cmd="settingsButton">Restore Default Code...</button>
         </div>
       </div>
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">عرض</button>
+        <button type="button" class="vs-menu-button">View</button>
         <div class="vs-menu-pop">
-          <button type="button" data-cmd="filesButton">مستكشف الحلول</button>
-          <button type="button" data-cmd="terminalButton">الإخراج</button>
-          <button type="button" data-act="panel:problems">قائمة الأخطاء</button>
-          <button type="button" data-act="panel:input">مدخلات البرنامج</button>
+          <button type="button" data-cmd="filesButton">Solution Explorer</button>
+          <button type="button" data-cmd="terminalButton">Output</button>
+          <button type="button" data-act="panel:problems">Error List</button>
+          <button type="button" data-act="panel:input">Program Input</button>
           <span class="vs-menu-sep"></span>
-          <button type="button" data-cmd="editorFullscreen">وضع التركيز</button>
-          <button type="button" data-cmd="maximizePanel">تكبير لوحة الإخراج</button>
+          <button type="button" data-cmd="editorFullscreen">Full Screen</button>
+          <button type="button" data-cmd="maximizePanel">Maximize Output Window</button>
         </div>
       </div>
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">مشروع</button>
+        <button type="button" class="vs-menu-button">Project</button>
         <div class="vs-menu-pop">
-          <button type="button" data-cmd="examplesButton">أمثلة جاهزة…</button>
-          <button type="button" data-cmd="settingsButton">إعدادات المحرر…</button>
-          <button type="button" data-cmd="addExample">أمثلة تعليمية</button>
+          <button type="button" data-cmd="examplesButton">Add Snippet...</button>
+          <button type="button" data-cmd="settingsButton">Options...</button>
+          <button type="button" data-cmd="addExample">Code Snippets</button>
         </div>
       </div>
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">بناء</button>
+        <button type="button" class="vs-menu-button">Build</button>
         <div class="vs-menu-pop">
-          <button type="button" data-act="run">تشغيل الكود</button>
-          <button type="button" data-act="stop">إيقاف التشغيل</button>
-          <button type="button" data-act="panel:problems">قائمة الأخطاء</button>
-          <button type="button" data-cmd="clearOutput">مسح الإخراج</button>
+          <button type="button" data-act="run">Build and Run</button>
+          <button type="button" data-act="stop">Stop</button>
+          <button type="button" data-act="panel:problems">Error List</button>
+          <button type="button" data-cmd="clearOutput">Clear Output</button>
         </div>
       </div>
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">أدوات</button>
+        <button type="button" class="vs-menu-button">Tools</button>
         <div class="vs-menu-pop">
-          <button type="button" data-cmd="settingsButton">إعدادات المحرر…</button>
-          <button type="button" data-cmd="shortcutsButton">اختصارات لوحة المفاتيح</button>
+          <button type="button" data-cmd="settingsButton">Options...</button>
+          <button type="button" data-cmd="shortcutsButton">Keyboard Shortcuts</button>
         </div>
       </div>
       <div class="vs-menu">
-        <button type="button" class="vs-menu-button">تعليمات</button>
+        <button type="button" class="vs-menu-button">Help</button>
         <div class="vs-menu-pop">
-          <button type="button" data-cmd="helpButton">دليل الاستخدام</button>
-          <button type="button" data-cmd="aboutButton">عن كود ستوديو</button>
+          <button type="button" data-cmd="helpButton">Get Started</button>
+          <button type="button" data-cmd="aboutButton">About CodeStudio</button>
         </div>
       </div>
     </nav>
 
     <div class="vs-toolbar">
       <div class="vs-tool-group">
-        <button type="button" class="vs-tool" id="projectsButton" title="المشاريع — الصفحة الرئيسية" aria-label="المشاريع"><svg><use href="#i-folder"/></svg></button>
-        <button type="button" class="vs-tool" id="filesButton" title="مستكشف الحلول" aria-label="مستكشف الحلول"><svg><use href="#i-files"/></svg></button>
-        <button type="button" class="vs-tool" id="searchButton" title="البحث في الكود · Ctrl+F" aria-label="البحث في الكود"><svg><use href="#i-search"/></svg></button>
-        <button type="button" class="vs-tool" id="examplesButton" title="أمثلة جاهزة" aria-label="أمثلة جاهزة"><svg><use href="#i-book"/></svg></button>
-        <button type="button" class="vs-tool" id="terminalButton" title="إظهار الإخراج" aria-label="إظهار الإخراج"><svg><use href="#i-terminal"/></svg></button>
-        <button type="button" class="vs-tool" id="settingsButton" title="إعدادات المحرر" aria-label="إعدادات المحرر"><svg><use href="#i-settings"/></svg></button>
-        <button type="button" class="vs-tool" id="helpButton" title="دليل الاستخدام" aria-label="دليل الاستخدام"><svg><use href="#i-info"/></svg></button>
-        <button type="button" class="vs-tool" id="shortcutsButton" title="اختصارات لوحة المفاتيح" aria-label="اختصارات لوحة المفاتيح"><svg><use href="#i-keyboard"/></svg></button>
+        <button type="button" class="vs-tool" id="projectsButton" title="Close project" aria-label="Close project"><svg><use href="#i-folder"/></svg></button>
+        <button type="button" class="vs-tool" id="filesButton" title="Solution Explorer" aria-label="Solution Explorer"><svg><use href="#i-files"/></svg></button>
+        <button type="button" class="vs-tool" id="searchButton" title="Search code (Ctrl+F)" aria-label="Search code"><svg><use href="#i-search"/></svg></button>
+        <button type="button" class="vs-tool" id="examplesButton" title="Code Snippets" aria-label="Code Snippets"><svg><use href="#i-book"/></svg></button>
+        <button type="button" class="vs-tool" id="terminalButton" title="Output" aria-label="Output"><svg><use href="#i-terminal"/></svg></button>
+        <button type="button" class="vs-tool" id="settingsButton" title="Options" aria-label="Options"><svg><use href="#i-settings"/></svg></button>
+        <button type="button" class="vs-tool" id="helpButton" title="Get started" aria-label="Get started"><svg><use href="#i-info"/></svg></button>
+        <button type="button" class="vs-tool" id="shortcutsButton" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><svg><use href="#i-keyboard"/></svg></button>
       </div>
       <span class="vs-tool-sep"></span>
       <div class="vs-tool-group">
-        <button type="button" class="stop-button hidden" id="stopButton" title="إيقاف التشغيل"><svg class="icon"><use href="#i-stop"/></svg><span>إيقاف</span></button>
-        <button type="button" class="run-button" id="runButton" disabled><svg class="icon"><use href="#i-play"/></svg><span id="runLabel">تشغيل</span><kbd>F5</kbd></button>
+        <button type="button" class="stop-button hidden" id="stopButton" title="Stop debugging"><svg class="icon"><use href="#i-stop"/></svg><span>Stop</span></button>
+        <button type="button" class="run-button" id="runButton" disabled><svg class="icon"><use href="#i-play"/></svg><span id="runLabel">Start</span><kbd>F5</kbd></button>
       </div>
       <span class="vs-tool-sep"></span>
       <div class="vs-tool-group">
-        <label class="language-select"><select id="languageSelect" aria-label="لغة المشروع"><option value="csharp">C# · .NET 10</option><option value="cpp">C++ · C++20</option></select><svg class="icon"><use href="#i-down"/></svg></label>
-        <button type="button" class="vs-tool" id="downloadButton" title="تحميل الكود" aria-label="تحميل الكود"><svg><use href="#i-download"/></svg></button>
-        <button type="button" class="vs-tool" id="editorFullscreen" title="وضع التركيز" aria-label="وضع التركيز"><svg><use href="#i-expand"/></svg></button>
+        <label class="language-select"><select id="languageSelect" aria-label="Project language"><option value="csharp">C# &middot; .NET 10</option><option value="cpp">C++ &middot; C++20</option></select><svg class="icon"><use href="#i-down"/></svg></label>
+        <button type="button" class="vs-tool" id="downloadButton" title="Download code" aria-label="Download code"><svg><use href="#i-download"/></svg></button>
+        <button type="button" class="vs-tool" id="editorFullscreen" title="Full screen" aria-label="Full screen"><svg><use href="#i-expand"/></svg></button>
       </div>
       <div class="vs-tool-spacer"></div>
-      <span class="autosave" id="saveStatus"><svg class="icon"><use href="#i-cloud"/></svg><span>كل التغييرات محفوظة</span></span>
-      <button type="button" class="avatar" id="aboutButton" title="عن مساحة العمل" aria-label="عن مساحة العمل">أ</button>
+      <span class="autosave" id="saveStatus"><svg class="icon"><use href="#i-cloud"/></svg><span>All changes saved</span></span>
+      <button type="button" class="avatar" id="aboutButton" title="About CodeStudio" aria-label="About CodeStudio">H</button>
     </div>
 
     <div class="workspace">
       <aside class="explorer" id="explorer">
-        <div class="section-heading"><span>مستكشف الحلول</span><button type="button" class="icon-button small" id="addExample" title="أمثلة تعليمية" aria-label="أمثلة تعليمية"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+        <div class="section-heading"><span>Solution Explorer</span><button type="button" class="icon-button small" id="addExample" title="Code snippets" aria-label="Code snippets"><svg class="icon"><use href="#i-plus"/></svg></button></div>
         <div class="explorer-tree">
-          <div class="explorer-project"><svg class="icon"><use href="#i-down"/></svg><svg class="icon folder-icon"><use href="#i-folder"/></svg><strong id="explorerProjectName">مشروعي الأول</strong><span class="file-total" id="fileTotal">1</span></div>
-          <div class="file-tree" role="tablist" aria-label="ملفات المشروع">
+          <div class="explorer-project"><svg class="icon"><use href="#i-down"/></svg><svg class="icon folder-icon"><use href="#i-folder"/></svg><strong id="explorerProjectName">ConsoleApp1</strong><span class="file-total" id="fileTotal">1</span></div>
+          <div class="file-tree" role="tablist" aria-label="Project files">
             <button type="button" class="tree-file selected" data-language="csharp" role="tab" aria-selected="true"><span class="file-icon cs">C#</span><span dir="ltr">Program.cs</span><span class="file-indicator"></span></button>
             <button type="button" class="tree-file" data-language="cpp" role="tab" aria-selected="false"><span class="file-icon cpp">C++</span><span dir="ltr">main.cpp</span><span class="file-indicator"></span></button>
           </div>
-          <div class="project-config-file" title="ملف إعداد البناء على القرص"><svg class="icon"><use href="#i-file"/></svg><span id="projectConfigFile" dir="ltr"></span></div>
+          <div class="project-config-file" title="Build configuration file on disk"><svg class="icon"><use href="#i-file"/></svg><span id="projectConfigFile" dir="ltr"></span></div>
           <div class="project-disk-path" id="projectDiskPath" dir="ltr"></div>
-          <div class="explorer-section"><span>بيئة التشغيل</span><span class="tiny-dot"></span></div>
-          <div class="runtime-card"><span class="runtime-logo cs">#</span><div><strong>C#</strong><small>.NET 10</small></div><span class="runtime-ready">جاهز</span></div>
-          <div class="runtime-card"><span class="runtime-logo cpp">++</span><div><strong>C++</strong><small>GCC 15 · C++20</small></div><span class="runtime-ready">جاهز</span></div>
+          <div class="explorer-section"><span>Runtimes</span><span class="tiny-dot"></span></div>
+          <div class="runtime-card"><span class="runtime-logo cs">#</span><div><strong>C#</strong><small>.NET 10</small></div><span class="runtime-ready">Ready</span></div>
+          <div class="runtime-card"><span class="runtime-logo cpp">++</span><div><strong>C++</strong><small>GCC 15 &middot; C++20</small></div><span class="runtime-ready">Ready</span></div>
         </div>
         <div class="explorer-bottom">
-          <button type="button" class="text-button" id="browseExamples">استكشف الأمثلة <span>↖</span></button>
-          <div class="local-note"><span class="tiny-dot"></span>مساحتك الخاصة، على جهازك</div>
+          <button type="button" class="text-button" id="browseExamples">Browse code snippets <span>&#8599;</span></button>
+          <div class="local-note"><span class="tiny-dot"></span>Your own workspace, on this machine</div>
         </div>
       </aside>
 
       <main class="main-area">
-        <section class="editor-shell" aria-label="محرر الكود">
+        <section class="editor-shell" aria-label="Code editor">
           <div class="editor-tabs">
-            <div class="file-tabs" role="tablist" aria-label="الملفات المفتوحة">
+            <div class="file-tabs" role="tablist" aria-label="Open files">
               <button type="button" class="editor-tab active" data-language="csharp" role="tab" aria-selected="true"><span class="file-icon cs">C#</span><span>Program.cs</span><span class="tab-dot"></span></button>
               <button type="button" class="editor-tab" data-language="cpp" role="tab" aria-selected="false"><span class="file-icon cpp">C++</span><span>main.cpp</span><span class="tab-dot"></span></button>
-              <button type="button" class="icon-button add-tab" id="newExampleButton" title="إضافة مثال تعليمي" aria-label="إضافة مثال تعليمي"><svg class="icon"><use href="#i-plus"/></svg></button>
+              <button type="button" class="icon-button add-tab" id="newExampleButton" title="Insert snippet" aria-label="Insert snippet"><svg class="icon"><use href="#i-plus"/></svg></button>
             </div>
           </div>
           <div class="editor-breadcrumb">
-            <div class="code-path"><svg class="icon"><use href="#i-folder"/></svg><span id="breadcrumbProject">مشروعي الأول</span><span class="path-separator">›</span><span class="file-icon cs" id="breadcrumbIcon">C#</span><span id="filename" dir="ltr">Program.cs</span></div>
-            <div class="editor-meta"><span class="live-indicator"><span class="tiny-dot"></span>فحص مباشر</span><span class="meta-divider"></span></div>
+            <div class="code-path"><svg class="icon"><use href="#i-folder"/></svg><span id="breadcrumbProject">ConsoleApp1</span><span class="path-separator">&rsaquo;</span><span class="file-icon cs" id="breadcrumbIcon">C#</span><span id="filename" dir="ltr">Program.cs</span></div>
+            <div class="editor-meta"><span class="live-indicator"><span class="tiny-dot"></span>Live analysis</span><span class="meta-divider"></span></div>
           </div>
-          <div id="editor" dir="ltr"><div class="editor-loading"><span class="loader"></span>جارٍ تجهيز المحرر…</div></div>
+          <div id="editor" dir="ltr"><div class="editor-loading"><span class="loader"></span>Preparing the editor...</div></div>
         </section>
 
-        <div class="panel-resizer" id="panelResizer" role="separator" aria-orientation="horizontal" aria-label="تغيير حجم لوحة الإخراج" tabindex="0"><span></span></div>
+        <div class="panel-resizer" id="panelResizer" role="separator" aria-orientation="horizontal" aria-label="Resize the output panel" tabindex="0"><span></span></div>
 
-        <section class="bottom-panel" id="bottomPanel" aria-label="الإدخال والإخراج">
+        <section class="bottom-panel" id="bottomPanel" aria-label="Output and errors">
           <div class="panel-toolbar">
-            <div class="panel-tabs" role="tablist" aria-label="أدوات التشغيل">
-              <button type="button" class="panel-tab active" data-panel="output" role="tab" aria-selected="true"><svg class="icon"><use href="#i-terminal"/></svg>الإخراج<span class="panel-tab-line"></span></button>
-              <button type="button" class="panel-tab" data-panel="input" role="tab" aria-selected="false">المدخلات<span class="input-dot hidden" id="inputDot"></span></button>
-              <button type="button" class="panel-tab" data-panel="problems" role="tab" aria-selected="false">قائمة الأخطاء<span class="count-badge" id="problemCount">0</span></button>
+            <div class="panel-tabs" role="tablist" aria-label="Output tools">
+              <button type="button" class="panel-tab active" data-panel="output" role="tab" aria-selected="true"><svg class="icon"><use href="#i-terminal"/></svg>Output<span class="panel-tab-line"></span></button>
+              <button type="button" class="panel-tab" data-panel="input" role="tab" aria-selected="false">Input<span class="input-dot hidden" id="inputDot"></span></button>
+              <button type="button" class="panel-tab" data-panel="problems" role="tab" aria-selected="false">Error List<span class="count-badge" id="problemCount">0</span></button>
             </div>
             <div class="panel-actions">
               <span class="execution-time hidden" id="executionTime"><svg class="icon"><use href="#i-clock"/></svg><span></span></span>
-              <button type="button" class="icon-button small" id="clearOutput" title="مسح الإخراج" aria-label="مسح الإخراج"><svg class="icon"><use href="#i-trash"/></svg></button>
-              <button type="button" class="icon-button small" id="maximizePanel" title="تكبير لوحة الإخراج" aria-label="تكبير لوحة الإخراج"><svg class="icon"><use href="#i-expand"/></svg></button>
+              <button type="button" class="icon-button small" id="clearOutput" title="Clear output" aria-label="Clear output"><svg class="icon"><use href="#i-trash"/></svg></button>
+              <button type="button" class="icon-button small" id="maximizePanel" title="Maximize output" aria-label="Maximize output"><svg class="icon"><use href="#i-expand"/></svg></button>
             </div>
           </div>
           <div class="panel-content output-panel" id="panel-output" role="tabpanel">
-            <div class="output-window-note hidden" id="outputWindowNote"><svg class="icon"><use href="#i-terminal"/></svg>الإخراج معروض في النافذة المنبثقة.</div>
-            <div class="terminal-content" id="terminalContent" tabindex="0" aria-label="إخراج البرنامج">
-              <div class="terminal-welcome" id="terminalWelcome"><span class="welcome-terminal-icon"><svg><use href="#i-terminal"/></svg></span><div><h2>الإخراج</h2><p>شغّل الكود، وستظهر النتيجة هنا.</p></div><span class="welcome-shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd><small>تشغيل سريع</small></span></div>
+            <div class="output-window-note hidden" id="outputWindowNote"><svg class="icon"><use href="#i-terminal"/></svg>Output is shown in the console window.</div>
+            <div class="terminal-content" id="terminalContent" tabindex="0" aria-label="Program output">
+              <div class="terminal-welcome" id="terminalWelcome"><span class="welcome-terminal-icon"><svg><use href="#i-terminal"/></svg></span><div><h2>Output</h2><p>Run the program and its output appears here.</p></div><span class="welcome-shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd><small>Quick start</small></span></div>
               <div class="terminal-lines" id="terminalLines" dir="ltr" aria-live="polite"></div>
             </div>
-            <form class="terminal-input" id="terminalForm"><span class="prompt-symbol">&gt;</span><input id="interactiveInput" dir="auto" autocomplete="off" placeholder="إدخال تفاعلي — شغّل البرنامج للبدء" aria-label="إدخال تفاعلي للبرنامج" disabled><span class="stdin-badge">stdin</span><button type="button" class="eof-button" id="eofButton" title="إنهاء الإدخال (EOF)" disabled>EOF</button><button type="submit" class="input-send" id="sendInput" title="إرسال الإدخال" aria-label="إرسال الإدخال" disabled><svg class="icon"><use href="#i-send"/></svg></button></form>
+            <form class="terminal-input" id="terminalForm"><span class="prompt-symbol">&gt;</span><input id="interactiveInput" dir="auto" autocomplete="off" placeholder="Interactive input - run the program to start" aria-label="Interactive program input" disabled><span class="stdin-badge">stdin</span><button type="button" class="eof-button" id="eofButton" title="End input (EOF)" disabled>EOF</button><button type="submit" class="input-send" id="sendInput" title="Send input" aria-label="Send input" disabled><svg class="icon"><use href="#i-send"/></svg></button></form>
           </div>
           <div class="panel-content input-panel hidden" id="panel-input" role="tabpanel">
-            <div class="input-explanation"><div><h2>مدخلات البرنامج <code>stdin</code></h2><p>أضف البيانات قبل التشغيل، أو أدخلها مباشرة في لوحة الإخراج أثناء التشغيل.</p></div><span class="input-example-hint">كل قيمة في سطر مستقل ↵</span></div>
-            <textarea id="stdinEditor" dir="ltr" spellcheck="false" placeholder="مثال:&#10;Ahmed&#10;25" aria-label="مدخلات البرنامج قبل التشغيل"></textarea>
-            <label class="checkbox-label"><input type="checkbox" id="closeStdin" checked><span>إنهاء الإدخال تلقائيًا بعد إرسال هذه البيانات</span></label>
+            <div class="input-explanation"><div><h2>Program input <code>stdin</code></h2><p>Add data before running, or type it in the console while the program runs.</p></div><span class="input-example-hint">One value per line &#9166;</span></div>
+            <textarea id="stdinEditor" dir="ltr" spellcheck="false" placeholder="Example:&#10;Ahmed&#10;25" aria-label="Program input before running"></textarea>
+            <label class="checkbox-label"><input type="checkbox" id="closeStdin" checked><span>Close the input automatically after sending this data</span></label>
           </div>
           <div class="panel-content problems-panel hidden" id="panel-problems" role="tabpanel"><div id="problemsList" aria-live="polite"></div></div>
         </section>
@@ -296,9 +295,9 @@
 
     <footer class="statusbar" id="statusBar">
       <div class="status-right">
-        <span class="connection-status" id="connectionStatus"><span class="tiny-dot"></span>متصل محليًا</span>
-        <button type="button" class="status-problems" id="statusProblems" aria-label="عرض المشكلات"><svg class="icon"><use href="#i-error"/></svg><span id="errorCount">0</span><svg class="icon"><use href="#i-warning"/></svg><span id="warningCount">0</span></button>
-        <span class="status-message" id="analysisStatus">جاهز</span>
+        <span class="connection-status" id="connectionStatus"><span class="tiny-dot"></span>Local - connected</span>
+        <button type="button" class="status-problems" id="statusProblems" aria-label="Show errors and warnings"><svg class="icon"><use href="#i-error"/></svg><span id="errorCount">0</span><svg class="icon"><use href="#i-warning"/></svg><span id="warningCount">0</span></button>
+        <span class="status-message" id="analysisStatus">Ready</span>
       </div>
       <div class="status-left">
         <span id="cursorPosition" dir="ltr">Ln 1, Col 1</span>
@@ -310,19 +309,19 @@
     </footer>
   </div>
 
-  <section class="output-window hidden" id="outputWindow" aria-label="نافذة الإخراج">
+  <section class="output-window hidden" id="outputWindow" aria-label="Console window">
     <header class="output-window-bar">
       <span class="output-window-icon"><svg><use href="#i-terminal"/></svg></span>
-      <span class="output-window-title">الإخراج — <span id="outputWindowFile" dir="ltr">Program.cs</span></span>
-      <span class="output-window-state" id="outputWindowState">قيد التشغيل</span>
-      <button type="button" class="output-window-close" id="outputWindowClose" title="إغلاق النافذة (Esc)" aria-label="إغلاق نافذة الإخراج"><svg class="icon"><use href="#i-close"/></svg></button>
+      <span class="output-window-title">Output &mdash; <span id="outputWindowFile" dir="ltr">Program.cs</span></span>
+      <span class="output-window-state" id="outputWindowState">Running</span>
+      <button type="button" class="output-window-close" id="outputWindowClose" title="Close window (Esc)" aria-label="Close the console window"><svg class="icon"><use href="#i-close"/></svg></button>
     </header>
     <div class="output-window-body" id="outputWindowBody" tabindex="0"></div>
     <footer class="output-window-foot" id="outputWindowFoot"></footer>
-    <div class="output-window-hint" id="outputWindowHint">اضغط Enter لإغلاق النافذة بعد انتهاء البرنامج · Esc يغلقها في أي وقت</div>
+    <div class="output-window-hint" id="outputWindowHint">Press Enter to close once the program has finished - Esc closes it at any time</div>
   </section>
 
-  <dialog id="appDialog"><div class="dialog-header"><div><span class="dialog-eyebrow" id="dialogEyebrow">كود ستوديو</span><h2 id="dialogTitle"></h2></div><button type="button" class="icon-button" id="closeDialog" aria-label="إغلاق"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="dialogBody"></div></dialog>
+  <dialog id="appDialog"><div class="dialog-header"><div><span class="dialog-eyebrow" id="dialogEyebrow">CodeStudio</span><h2 id="dialogTitle"></h2></div><button type="button" class="icon-button" id="closeDialog" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="dialogBody"></div></dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="/vendor/monaco/vs/loader.js"></script>
   <script src="/app.js"></script>

@@ -31,24 +31,24 @@ app.MapGet("/api/projects/browse", (string? path, ProjectService projects) =>
 {
     try { return Results.Ok(projects.Browse(path)); }
     catch (ProjectException e) { return Results.BadRequest(new { error = e.Message }); }
-    catch (UnauthorizedAccessException) { return Results.Json(new { error = "ليست لديك صلاحية لعرض هذا المجلد." }, statusCode: 403); }
-    catch (IOException) { return Results.BadRequest(new { error = "تعذّر فتح هذا المجلد." }); }
+    catch (UnauthorizedAccessException) { return Results.Json(new { error = "You do not have permission to view this folder." }, statusCode: 403); }
+    catch (IOException) { return Results.BadRequest(new { error = "This folder could not be opened." }); }
 });
 app.MapPost("/api/projects/create", (CreateProjectRequest request, ProjectService projects, HttpContext context) =>
 {
     if (!IsLocalRequest(context)) return Results.StatusCode(403);
     try { return Results.Ok(projects.Create(request)); }
     catch (ProjectException e) { return Results.BadRequest(new { error = e.Message }); }
-    catch (UnauthorizedAccessException) { return Results.Json(new { error = "ليست لديك صلاحية لإنشاء مشروع في هذا المكان." }, statusCode: 403); }
-    catch (IOException) { return Results.BadRequest(new { error = "تعذّر إنشاء المشروع. تحقّق من صلاحيات المجلد والمساحة المتاحة." }); }
+    catch (UnauthorizedAccessException) { return Results.Json(new { error = "You do not have permission to create a project in this location." }, statusCode: 403); }
+    catch (IOException) { return Results.BadRequest(new { error = "The project could not be created. Check folder permissions and free space." }); }
 });
 app.MapPost("/api/projects/open", (OpenProjectRequest request, ProjectService projects, HttpContext context) =>
 {
     if (!IsLocalRequest(context)) return Results.StatusCode(403);
     try { return Results.Ok(projects.Open(request.Path)); }
     catch (ProjectException e) { return Results.BadRequest(new { error = e.Message }); }
-    catch (UnauthorizedAccessException) { return Results.Json(new { error = "ليست لديك صلاحية لفتح هذا المشروع." }, statusCode: 403); }
-    catch (IOException) { return Results.BadRequest(new { error = "تعذّر قراءة ملفات المشروع." }); }
+    catch (UnauthorizedAccessException) { return Results.Json(new { error = "You do not have permission to open this project." }, statusCode: 403); }
+    catch (IOException) { return Results.BadRequest(new { error = "The project files could not be read." }); }
 });
 app.MapPost("/api/projects/save", async (SaveProjectRequest request, ProjectService projects, HttpContext context) =>
 {
@@ -59,8 +59,8 @@ app.MapPost("/api/projects/save", async (SaveProjectRequest request, ProjectServ
         return Results.Ok(new { saved = true });
     }
     catch (ProjectException e) { return Results.BadRequest(new { error = e.Message }); }
-    catch (UnauthorizedAccessException) { return Results.Json(new { error = "ليست لديك صلاحية لحفظ المشروع." }, statusCode: 403); }
-    catch (IOException) { return Results.BadRequest(new { error = "تعذّر حفظ المشروع على القرص." }); }
+    catch (UnauthorizedAccessException) { return Results.Json(new { error = "You do not have permission to save this project." }, statusCode: 403); }
+    catch (IOException) { return Results.BadRequest(new { error = "The project could not be saved to disk." }); }
 });
 app.MapPost("/api/analyze", async (CodeRequest request, CompilerService compiler, HttpContext context) =>
 {
@@ -116,8 +116,8 @@ app.MapPost("/api/runs/{id}/input", async (string id, InputRequest input, RunMan
         await session.InputAsync(input.Text, input.Close);
         return Results.Ok();
     }
-    catch (InvalidOperationException) { return Results.Conflict(new { error = "الإدخال غير متاح الآن." }); }
-    catch (IOException) { return Results.Conflict(new { error = "انتهى البرنامج أو أُغلق الإدخال." }); }
+    catch (InvalidOperationException) { return Results.Conflict(new { error = "Input is not available right now." }); }
+    catch (IOException) { return Results.Conflict(new { error = "The program has ended or its input is closed." }); }
 });
 app.MapPost("/api/runs/{id}/stop", (string id, RunManager manager) =>
 {
@@ -128,8 +128,8 @@ app.MapPost("/api/runs/{id}/stop", (string id, RunManager manager) =>
 app.Run();
 
 static string? Validate(CodeRequest request) => request.Language is not ("csharp" or "cpp")
-    ? "اللغة غير مدعومة." : request.Code.Length > 100_000 ? "الحد الأقصى للكود 100 ألف حرف."
-    : request.Input.Length > 64_000 ? "المدخلات أكبر من الحد المسموح." : null;
+    ? "That language is not supported." : request.Code.Length > 100_000 ? "Code is limited to 100,000 characters."
+    : request.Input.Length > 64_000 ? "The input is larger than the allowed limit." : null;
 
 static bool IsLocalRequest(HttpContext context)
 {
@@ -295,7 +295,7 @@ sealed class CompilerService
         start.Environment["DOTNET_NOLOGO"] = "1";
         start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         start.Environment["LANG"] = "C.UTF-8";
-        return Process.Start(start) ?? throw new InvalidOperationException("تعذّر بدء المترجم.");
+        return Process.Start(start) ?? throw new InvalidOperationException("The compiler could not be started.");
     }
     public static void Kill(Process? process)
     {
@@ -344,7 +344,7 @@ sealed class RunSession(CodeRequest request, CompilerService compiler, Semaphore
         try
         {
             await Send("started", new { id = Id });
-            await Send("status", new { phase = "building", message = "جارٍ بناء البرنامج…" });
+            await Send("status", new { phase = "building", message = "Building..." });
             _cts.CancelAfter(TimeSpan.FromSeconds(20));
             await slots.WaitAsync(_cts.Token);
             acquired = true;
@@ -361,7 +361,7 @@ sealed class RunSession(CodeRequest request, CompilerService compiler, Semaphore
                 ? CompilerService.StartProcess("dotnet", [build.Executable], directory)
                 : CompilerService.StartProcess(build.Executable, [], directory);
             using var kill = _cts.Token.Register(() => CompilerService.Kill(_process));
-            await Send("status", new { phase = "running", message = "تم البناء بنجاح. البرنامج يعمل الآن.", buildTime = watch.ElapsedMilliseconds });
+            await Send("status", new { phase = "running", message = "Build succeeded. Starting the program...", buildTime = watch.ElapsedMilliseconds });
             var stdout = Pump(_process.StandardOutput, "stdout");
             var stderr = Pump(_process.StandardError, "stderr");
             if (request.Input.Length > 0 || request.CloseInput)
@@ -377,7 +377,7 @@ sealed class RunSession(CodeRequest request, CompilerService compiler, Semaphore
         catch (Exception e)
         {
             CompilerService.Kill(_process);
-            Events.Writer.TryWrite(new("error", new { message = e is System.ComponentModel.Win32Exception ? "المترجم غير متاح على هذا الجهاز." : "تعذّر تشغيل البرنامج: " + e.Message }));
+            Events.Writer.TryWrite(new("error", new { message = e is System.ComponentModel.Win32Exception ? "The compiler is not available on this machine." : "The program could not be started: " + e.Message }));
             Events.Writer.TryWrite(new("exit", new { code = -1, elapsed = watch.ElapsedMilliseconds, reason = "error" }));
         }
         finally
@@ -399,7 +399,7 @@ sealed class RunSession(CodeRequest request, CompilerService compiler, Semaphore
         {
             if (Interlocked.Add(ref _outputLength, count) > 256_000)
             {
-                await Send("error", new { message = "وصل الإخراج إلى الحد الأقصى (256 KB). تم إيقاف البرنامج." });
+                await Send("error", new { message = "Output reached the limit (256 KB). The program was stopped." });
                 _stopped = true;
                 _cts.Cancel();
                 return;

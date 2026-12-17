@@ -11,12 +11,12 @@ sealed class ProjectService
     public ProjectLocations GetLocations()
     {
         var options = new List<ProjectLocation>();
-        Add(_home, "المجلد الرئيسي");
+        Add(_home, "Home");
         Add(Path.Combine(_home, "Projects"), "Projects");
         Add(Path.Combine(_home, "source", "repos"), "Visual Studio Projects");
-        Add(Path.Combine(_home, "Documents"), "المستندات");
-        Add(Path.Combine(_home, "Desktop"), "سطح المكتب");
-        Add(Path.Combine(_home, "Downloads"), "التنزيلات");
+        Add(Path.Combine(_home, "Documents"), "Documents");
+        Add(Path.Combine(_home, "Desktop"), "Desktop");
+        Add(Path.Combine(_home, "Downloads"), "Downloads");
         var fallback = options.FirstOrDefault(x => x.Path == Path.Combine(_home, "Projects"))?.Path
             ?? options.FirstOrDefault(x => x.Path == Path.Combine(_home, "Documents"))?.Path
             ?? _home;
@@ -45,9 +45,9 @@ sealed class ProjectService
         try { fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(current)); }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            throw new ProjectException("مسار المجلد غير صالح.");
+            throw new ProjectException("The folder path is not valid.");
         }
-        if (!Directory.Exists(fullPath)) throw new ProjectException("المجلد غير موجود. اختاري مجلدًا موجودًا على جهازك.");
+        if (!Directory.Exists(fullPath)) throw new ProjectException("That folder does not exist. Choose a folder on this machine.");
         var parent = Directory.GetParent(fullPath)?.FullName;
         var entries = new List<ProjectDirectory>();
         foreach (var path in Directory.EnumerateDirectories(fullPath).Take(800))
@@ -69,15 +69,15 @@ sealed class ProjectService
     {
         var name = ValidateName(request.Name);
         var language = request.Language;
-        if (language is not ("csharp" or "cpp")) throw new ProjectException("اختاري قالب C# أو C++.");
-        if (request.Code is null || request.Code.Length > 100_000) throw new ProjectException("تعذّر إنشاء المشروع: محتوى الملف غير صالح.");
+        if (language is not ("csharp" or "cpp")) throw new ProjectException("Choose the C# or the C++ template.");
+        if (request.Code is null || request.Code.Length > 100_000) throw new ProjectException("The project could not be created: the file content is not valid.");
 
         var location = GetExistingDirectory(request.Location);
         var target = Path.GetFullPath(Path.Combine(location, name));
-        if (!IsDirectChild(location, target)) throw new ProjectException("مسار المشروع غير صالح.");
+        if (!IsDirectChild(location, target)) throw new ProjectException("The project path is not valid.");
         if (Directory.Exists(target) || File.Exists(target) || Directory.EnumerateFileSystemEntries(location)
                 .Any(path => string.Equals(Path.GetFileName(path), name, StringComparison.OrdinalIgnoreCase)))
-            throw new ProjectException("يوجد ملف أو مجلد بهذا الاسم بالفعل. اختاري اسمًا آخر أو مكانًا مختلفًا.");
+            throw new ProjectException("A file or folder with that name already exists. Use another name or location.");
 
         // Build in a private sibling directory, then publish without replacing anything.
         var staging = Directory.CreateDirectory(Path.Combine(location, ".codestudio-create-" + Guid.NewGuid().ToString("N"))).FullName;
@@ -107,9 +107,9 @@ sealed class ProjectService
         var directory = GetExistingDirectory(path);
         var manifest = ReadManifest(directory);
         var codePath = Path.Combine(directory, manifest.FileName);
-        if (!File.Exists(codePath)) throw new ProjectException($"ملف المشروع {manifest.FileName} غير موجود.");
+        if (!File.Exists(codePath)) throw new ProjectException($"The project file {manifest.FileName} does not exist.");
         var code = File.ReadAllText(codePath);
-        if (code.Length > 100_000) throw new ProjectException("حجم ملف المشروع يتجاوز الحد المسموح.");
+        if (code.Length > 100_000) throw new ProjectException("The project file is larger than the allowed limit.");
         return ToDocument(directory, manifest, code);
     }
 
@@ -122,13 +122,13 @@ sealed class ProjectService
 
     private static async Task SaveCoreAsync(SaveProjectRequest request, CancellationToken cancellationToken)
     {
-        if (request.Code is null || request.Code.Length > 100_000) throw new ProjectException("حجم الملف يتجاوز الحد المسموح.");
+        if (request.Code is null || request.Code.Length > 100_000) throw new ProjectException("The file is larger than the allowed limit.");
         var directory = GetExistingDirectory(request.Path);
         var manifest = ReadManifest(directory);
         if (!string.Equals(manifest.Id, request.Id, StringComparison.Ordinal))
-            throw new ProjectException("تعذّر حفظ المشروع لأن مساره تغيّر. أعيدي فتح المشروع.");
+            throw new ProjectException("The project could not be saved because its path changed. Reopen the project.");
         if (!string.Equals(manifest.FileName, manifest.Language == "csharp" ? "Program.cs" : "main.cpp", StringComparison.Ordinal))
-            throw new ProjectException("ملف المشروع غير صالح.");
+            throw new ProjectException("The project file is not valid.");
         await AtomicWriteAsync(Path.Combine(directory, manifest.FileName), request.Code, cancellationToken);
         await AtomicWriteAsync(Path.Combine(directory, ManifestFile),
             JsonSerializer.Serialize(manifest with { UpdatedAt = DateTimeOffset.UtcNow }, JsonOptions), cancellationToken);
@@ -137,28 +137,28 @@ sealed class ProjectService
     private static string ValidateName(string? value)
     {
         var name = value?.Trim();
-        if (string.IsNullOrWhiteSpace(name)) throw new ProjectException("اكتبي اسمًا للمشروع أولًا.");
-        if (name.Length > 80) throw new ProjectException("اسم المشروع طويل جدًا. الحد الأقصى 80 حرفًا.");
+        if (string.IsNullOrWhiteSpace(name)) throw new ProjectException("Enter a project name first.");
+        if (name.Length > 80) throw new ProjectException("The project name is too long. The limit is 80 characters.");
         if (name is "." or ".." || name[^1] is '.' or ' ' || name.Any(c => char.IsControl(c) || "<>:\"/\\|?*".Contains(c)))
-            throw new ProjectException("استخدمي اسمًا صالحًا للمجلد؛ وتجنّبي الرموز / \\ : * ? \" < > |.");
+            throw new ProjectException("Use a valid folder name and avoid the characters / \\ : * ? \" < > |.");
         var reserved = name.Split('.')[0];
         if (reserved.Equals("CON", StringComparison.OrdinalIgnoreCase) || reserved.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
             reserved.Equals("AUX", StringComparison.OrdinalIgnoreCase) || reserved.Equals("NUL", StringComparison.OrdinalIgnoreCase) ||
             reserved.Length == 4 && (reserved.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || reserved.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) && reserved[3] is >= '1' and <= '9')
-            throw new ProjectException("هذا الاسم محجوز من نظام التشغيل. اختاري اسمًا آخر.");
+            throw new ProjectException("That name is reserved by the operating system. Use another name.");
         return name;
     }
 
     private static string GetExistingDirectory(string? path)
     {
-        if (string.IsNullOrWhiteSpace(path)) throw new ProjectException("اختاري مكانًا للمشروع.");
+        if (string.IsNullOrWhiteSpace(path)) throw new ProjectException("Choose a location for the project.");
         string fullPath;
         try { fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Trim())); }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            throw new ProjectException("مسار المجلد غير صالح.");
+            throw new ProjectException("The folder path is not valid.");
         }
-        if (!Directory.Exists(fullPath)) throw new ProjectException("المجلد المختار غير موجود أو لا يمكن الوصول إليه.");
+        if (!Directory.Exists(fullPath)) throw new ProjectException("The selected folder does not exist or cannot be reached.");
         return fullPath;
     }
 
@@ -168,17 +168,17 @@ sealed class ProjectService
     private static ProjectManifest ReadManifest(string directory)
     {
         var path = Path.Combine(directory, ManifestFile);
-        if (!File.Exists(path)) throw new ProjectException("لم يتم العثور على مشروع كود ستوديو في هذا المجلد.");
+        if (!File.Exists(path)) throw new ProjectException("No CodeStudio project was found in this folder.");
         try
         {
             var manifest = JsonSerializer.Deserialize<ProjectManifest>(File.ReadAllText(path), JsonOptions);
             if (manifest is null || manifest.Version != 1 || string.IsNullOrWhiteSpace(manifest.Id) ||
                 string.IsNullOrWhiteSpace(manifest.Name) || manifest.Language is not ("csharp" or "cpp") ||
                 manifest.FileName != (manifest.Language == "csharp" ? "Program.cs" : "main.cpp"))
-                throw new ProjectException("بيانات المشروع غير مكتملة أو غير صالحة.");
+                throw new ProjectException("The project data is incomplete or not valid.");
             return manifest;
         }
-        catch (JsonException) { throw new ProjectException("تعذّر قراءة بيانات المشروع."); }
+        catch (JsonException) { throw new ProjectException("The project data could not be read."); }
     }
 
     private static ProjectDocument ToDocument(string directory, ProjectManifest manifest, string code) =>

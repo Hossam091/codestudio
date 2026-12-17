@@ -34,17 +34,17 @@ int main()
     };
     const examples = {
         hello: {
-            title: 'أهلًا بالعالم', description: 'خطوتك الأولى. اطبع رسالة وابدأ التجربة.', icon: 'code',
-            csharp: 'using System;\n\nConsole.WriteLine("Hello, World! 🚀");\nConsole.WriteLine("مرحباً بك في كود ستوديو!");\n',
-            cpp: '#include <iostream>\nusing namespace std;\n\nint main()\n{\n    cout << "Hello, World! 🚀" << endl;\n    cout << "مرحباً بك في كود ستوديو!" << endl;\n    return 0;\n}\n'
+            title: 'Hello, World', description: 'Your first program: print a message and get going.', icon: 'code',
+            csharp: 'using System;\n\nConsole.WriteLine("Hello, World! 🚀");\nConsole.WriteLine("Welcome to CodeStudio!");\n',
+            cpp: '#include <iostream>\nusing namespace std;\n\nint main()\n{\n    cout << "Hello, World! 🚀" << endl;\n    cout << "Welcome to CodeStudio!" << endl;\n    return 0;\n}\n'
         },
         input: {
-            title: 'خلّينا نتعرّف عليك', description: 'جرّب الإدخال التفاعلي باستخدام اسمك وعمرك.', icon: 'terminal',
+            title: 'Getting to know you', description: 'Try interactive input with your name and age.', icon: 'terminal',
             csharp: 'using System;\n\nConsole.Write("What is your name? ");\nstring name = Console.ReadLine() ?? "Friend";\n\nConsole.Write("How old are you? ");\nif (int.TryParse(Console.ReadLine(), out int age))\n{\n    Console.WriteLine($"Hello, {name}! Next year you will be {age + 1}.");\n}\nelse\n{\n    Console.WriteLine("Please enter a valid number for your age.");\n}\n',
             cpp: '#include <iostream>\n#include <string>\nusing namespace std;\n\nint main()\n{\n    string name;\n    int age;\n\n    cout << "What is your name? ";\n    getline(cin, name);\n\n    cout << "How old are you? ";\n    if (cin >> age)\n        cout << "Hello, " << name << "! Next year you will be " << age + 1 << "." << endl;\n    else\n        cout << "Please enter a valid number for your age." << endl;\n\n    return 0;\n}\n'
         },
         sum: {
-            title: 'تحدّي الأرقام', description: 'اقرأ مجموعة أرقام، واحسب مجموعها ومتوسطها.', icon: 'sparkles',
+            title: 'Number crunching', description: 'Read a list of numbers and print their sum and average.', icon: 'sparkles',
             csharp: 'using System;\n\nConsole.Write("How many numbers? ");\nif (!int.TryParse(Console.ReadLine(), out int count) || count < 1)\n{\n    Console.WriteLine("Please enter a positive count.");\n    return;\n}\n\ndouble sum = 0;\nfor (int i = 0; i < count; i++)\n{\n    Console.Write($"Number {i + 1}: ");\n    if (double.TryParse(Console.ReadLine(), out double number))\n        sum += number;\n}\n\nConsole.WriteLine($"\\nSum = {sum} | Average = {sum / count:F2}");\n',
             cpp: '#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nint main()\n{\n    int count;\n    cout << "How many numbers? ";\n    if (!(cin >> count) || count < 1)\n    {\n        cout << "Please enter a positive count." << endl;\n        return 0;\n    }\n\n    double sum = 0, number;\n    for (int i = 0; i < count; i++)\n    {\n        cout << "Number " << i + 1 << ": ";\n        if (cin >> number) sum += number;\n    }\n\n    cout << "\\nSum = " << sum << " | Average = "\n         << fixed << setprecision(2) << sum / count << endl;\n    return 0;\n}\n'
         }
@@ -90,7 +90,7 @@ int main()
     async function api(path, options = {}) {
         const response = await fetch(path, options);
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || 'تعذّر إكمال الطلب.');
+        if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
         return result;
     }
 
@@ -101,7 +101,7 @@ int main()
         toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3300);
     }
 
-    function showDialog(title, body, eyebrow = 'كود ستوديو') {
+    function showDialog(title, body, eyebrow = 'CodeStudio') {
         $('dialogTitle').textContent = title;
         $('dialogEyebrow').textContent = eyebrow;
         $('dialogBody').innerHTML = body;
@@ -121,7 +121,7 @@ int main()
         $('languageStep').classList.toggle('hidden', !chooseLanguage);
         $('projectCounter').textContent = chooseLanguage ? '02' : '01';
         $('progressFill').style.width = chooseLanguage ? '100%' : '50%';
-        $('startPanelTitle').textContent = chooseLanguage ? 'اختاري قالب المشروع' : 'مشروع جديد';
+        $('startPanelTitle').textContent = chooseLanguage ? 'Choose a template' : 'New Project';
         window.scrollTo(0, 0);
     }
 
@@ -138,7 +138,7 @@ int main()
         document.body.classList.remove('focus-mode', 'sidebar-hidden');
         setWizardStep('details');
         renderRecentProjects();
-        document.title = 'كود ستوديو — بيئة التطوير';
+        document.title = 'CodeStudio';
     }
 
     function showIdeScreen() {
@@ -162,7 +162,7 @@ int main()
             const language = project.language === 'cpp' ? 'cpp' : 'csharp';
             const languageLabel = language === 'cpp' ? 'C++' : 'C#';
             return `<button type="button" class="recent-project" data-recent-path="${escape(project.path)}"><span class="recent-project-icon ${language}">${languageLabel}</span><span class="recent-project-info"><strong>${escape(project.name)}</strong><small>${escape(project.path)}</small></span><span class="recent-project-meta">${languageLabel}<svg class="icon"><use href="#i-chevron"/></svg></span></button>`;
-        }).join('') : '<div class="recent-empty"><span class="recent-empty-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span><strong>مشاريعك الأخيرة</strong><small>تظهر هنا المشاريع التي تفتحينها.</small></span></div>';
+        }).join('') : '<div class="recent-empty"><span class="recent-empty-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span><strong>Recent projects</strong><small>Projects you open appear here.</small></span></div>';
     }
 
     function addRecentProject(project) {
@@ -176,10 +176,10 @@ int main()
             const result = await api('/api/projects/locations');
             const field = $('projectLocationInput');
             if (!field.value) field.value = result.defaultPath;
-            $('locationHint').textContent = 'سيُنشأ مجلد جديد باسم المشروع داخل هذا الموقع.';
+            $('locationHint').textContent = 'A new folder with the project name will be created in this location.';
             return result.locations;
         } catch (error) {
-            $('locationHint').textContent = 'شغّلي الخادم لاختيار مجلد على جهازك.';
+            $('locationHint').textContent = 'Start the server to browse folders on this machine.';
             setFormError(error.message);
             return [];
         }
@@ -189,14 +189,14 @@ int main()
         event.preventDefault();
         const name = $('projectNameInput').value.trim();
         const location = $('projectLocationInput').value.trim();
-        if (!name) { setFormError('اكتبي اسم المشروع أولًا.'); $('projectNameInput').focus(); return; }
+        if (!name) { setFormError('Enter a project name first.'); $('projectNameInput').focus(); return; }
         if (name.length > 80 || name === '.' || name === '..' || /[<>:"/\\|?*\u0000-\u001f]/.test(name) || /[. ]$/.test(name)) {
-            setFormError('الاسم غير صالح للمجلد. أزيلي الرموز الخاصة أو اختاري اسمًا أقصر.'); $('projectNameInput').focus(); return;
+            setFormError('That name is not valid for a folder. Remove special characters or use a shorter name.'); $('projectNameInput').focus(); return;
         }
-        if (!location) { setFormError('اختاري مكان حفظ المشروع.'); $('browseLocationButton').focus(); return; }
+        if (!location) { setFormError('Choose where to save the project.'); $('browseLocationButton').focus(); return; }
         const button = event.submitter || $('projectDetailsForm').querySelector('[type="submit"]');
         button.disabled = true;
-        button.querySelector('span').textContent = 'جارٍ التحقّق من مكان الحفظ…';
+        button.querySelector('span').textContent = 'Checking the location...';
         setFormError('');
         try {
             const directory = await api('/api/projects/browse?path=' + encodeURIComponent(location));
@@ -212,13 +212,13 @@ int main()
             setFormError(error.message);
         } finally {
             button.disabled = false;
-            button.querySelector('span').textContent = 'التالي: اختاري لغة البرمجة';
+            button.querySelector('span').textContent = 'Next: choose a template';
         }
     });
 
     $('projectNameInput').addEventListener('input', () => {
         setFormError('');
-        if (!$('languageStep').classList.contains('hidden')) $('languageStepProjectName').textContent = $('projectNameInput').value.trim() || 'مشروعك';
+        if (!$('languageStep').classList.contains('hidden')) $('languageStepProjectName').textContent = $('projectNameInput').value.trim() || 'Your project';
     });
     $('projectLocationInput').addEventListener('input', () => setFormError(''));
     $('backToDetails').onclick = () => setWizardStep('details');
@@ -248,8 +248,8 @@ int main()
         const isOpen = mode === 'open';
         activeBrowsePath = '';
         let browseRevision = 0;
-        showDialog(isOpen ? 'افتحي مشروعًا' : 'اختاري مكان الحفظ', `<p class="dialog-description">${isOpen ? 'اذهبي إلى مجلد المشروع ثم اختاري «فتح هذا المشروع».' : 'اختاري مجلدًا موجودًا على جهازك. سننشئ مجلد المشروع بداخله.'}</p><div class="folder-browser"><div class="browser-path-row"><input id="browserPathInput" dir="ltr" autocomplete="off" aria-label="مسار المجلد"><button class="browser-go-button" id="browserGoButton">انتقال</button></div><div class="browser-quick-locations" id="browserQuickLocations"></div><div class="browser-current"><svg class="icon"><use href="#i-folder"/></svg><span id="browserCurrentPath" dir="ltr"></span><button class="browser-parent" id="browserParent">المجلد الأعلى ↑</button></div><div class="browser-error hidden" id="browserError" role="alert"></div><div class="browser-list" id="browserList"><div class="browser-empty">جارٍ فتح المجلد…</div></div><div class="browser-footer"><span class="browser-mode-note" id="browserModeNote"></span><button class="browser-select-current" id="browserSelectCurrent">${isOpen ? 'فتح هذا المشروع' : 'اختيار هذا المجلد'}</button></div></div>`, 'المشاريع والمجلدات');
-        $('browserModeNote').textContent = isOpen ? 'اختاري مجلدًا يحتوي على مشروع كود ستوديو.' : 'سيُنشأ مجلد جديد داخل المكان المحدد.';
+        showDialog(isOpen ? 'Open Project' : 'Choose Location', `<p class="dialog-description">${isOpen ? 'Browse to the project folder, then choose Open Project.' : 'Choose an existing folder on this machine. The project folder is created inside it.'}</p><div class="folder-browser"><div class="browser-path-row"><input id="browserPathInput" dir="ltr" autocomplete="off" aria-label="Folder path"><button class="browser-go-button" id="browserGoButton">Go</button></div><div class="browser-quick-locations" id="browserQuickLocations"></div><div class="browser-current"><svg class="icon"><use href="#i-folder"/></svg><span id="browserCurrentPath" dir="ltr"></span><button class="browser-parent" id="browserParent">Up</button></div><div class="browser-error hidden" id="browserError" role="alert"></div><div class="browser-list" id="browserList"><div class="browser-empty">Opening folder...</div></div><div class="browser-footer"><span class="browser-mode-note" id="browserModeNote"></span><button class="browser-select-current" id="browserSelectCurrent">${isOpen ? 'Open Project' : 'Select Folder'}</button></div></div>`, 'Projects');
+        $('browserModeNote').textContent = isOpen ? 'Choose a folder that contains a CodeStudio project.' : 'A new project folder is created in the selected location.';
         $('browserQuickLocations').innerHTML = locations.map(location => `<button type="button" data-quick-path="${escape(location.path)}" title="${escape(location.path)}">${escape(location.label)}</button>`).join('');
         $('browserQuickLocations').onclick = event => {
             const button = event.target.closest('[data-quick-path]');
@@ -267,7 +267,7 @@ int main()
             if (pickerMode === 'location') {
                 $('appDialog').close();
                 $('projectLocationInput').value = activeBrowsePath;
-                $('locationHint').textContent = 'سيُنشأ مجلد جديد باسم «' + ($('projectNameInput').value.trim() || 'المشروع') + '» داخل هذا الموقع.';
+                $('locationHint').textContent = 'A new folder named "' + ($('projectNameInput').value.trim() || 'Project') + '" will be created in this location.';
                 setFormError('');
             } else await openProjectPath(activeBrowsePath);
         };
@@ -289,10 +289,10 @@ int main()
                 $('browserParent').dataset.parent = directory.parentPath || '';
                 $('browserParent').disabled = !directory.parentPath;
                 $('browserParent').style.opacity = directory.parentPath ? '1' : '.4';
-                $('browserList').innerHTML = directory.directories.length ? directory.directories.map(entry => `<button type="button" class="browser-directory" data-directory-path="${escape(entry.path)}"><svg class="icon"><use href="#i-folder"/></svg><span>${escape(entry.name)}</span><svg class="icon browser-directory-open"><use href="#i-chevron"/></svg></button>`).join('') : '<div class="browser-empty">لا توجد مجلدات هنا. يمكنك اختيار هذا المجلد أو إدخال مسار آخر.</div>';
+                $('browserList').innerHTML = directory.directories.length ? directory.directories.map(entry => `<button type="button" class="browser-directory" data-directory-path="${escape(entry.path)}"><svg class="icon"><use href="#i-folder"/></svg><span>${escape(entry.name)}</span><svg class="icon browser-directory-open"><use href="#i-chevron"/></svg></button>`).join('') : '<div class="browser-empty">No folders here. Select this folder or enter another path.</div>';
             } catch (error) {
                 if (revision !== browseRevision || !$('browserList') || !$('appDialog').open) return;
-                $('browserList').innerHTML = '<div class="browser-empty">تعذّر عرض هذا المجلد.</div>';
+                $('browserList').innerHTML = '<div class="browser-empty">This folder could not be shown.</div>';
                 $('browserError').textContent = error.message;
                 $('browserError').classList.remove('hidden');
             }
@@ -310,7 +310,7 @@ int main()
         setProjectBusy(true);
         $('languageCreateError').classList.add('hidden');
         const sourceName = language === 'csharp' ? 'C#' : 'C++';
-        buttons.find(button => button.dataset.template === language).querySelector('.language-card-action').innerHTML = `جارٍ إعداد ${sourceName}… <span class="loader" aria-hidden="true"></span>`;
+        buttons.find(button => button.dataset.template === language).querySelector('.language-card-action').innerHTML = `Creating ${sourceName}... <span class="loader" aria-hidden="true"></span>`;
         try {
             const project = await api('/api/projects/create', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -323,8 +323,8 @@ int main()
             $('languageCreateError').classList.remove('hidden');
         } finally {
             setProjectBusy(false);
-            buttons.find(button => button.dataset.template === 'csharp').querySelector('.language-card-action').innerHTML = `ابدئي بـ C# <svg class="icon"><use href="#i-chevron"/></svg>`;
-            buttons.find(button => button.dataset.template === 'cpp').querySelector('.language-card-action').innerHTML = `ابدئي بـ C++ <svg class="icon"><use href="#i-chevron"/></svg>`;
+            buttons.find(button => button.dataset.template === 'csharp').querySelector('.language-card-action').innerHTML = `Start with C# <svg class="icon"><use href="#i-chevron"/></svg>`;
+            buttons.find(button => button.dataset.template === 'cpp').querySelector('.language-card-action').innerHTML = `Start with C++ <svg class="icon"><use href="#i-chevron"/></svg>`;
         }
     }
     document.querySelectorAll('[data-template]').forEach(button => button.onclick = () => createProject(button.dataset.template));
@@ -382,13 +382,13 @@ int main()
         $('projectConfigFile').title = $('projectConfigFile').textContent;
         $('projectDiskPath').textContent = project.path;
         $('projectDiskPath').title = project.path;
-        document.title = project.name + ' — كود ستوديو';
+        document.title = project.name + ' - CodeStudio';
         document.querySelectorAll('.tree-file,.editor-tab[data-language]').forEach(button => {
             const visible = button.dataset.language === language;
             button.classList.toggle('hidden', !visible);
         });
         $('languageSelect').disabled = true;
-        $('languageSelect').title = 'لغة هذا المشروع';
+        $('languageSelect').title = 'This project language';
         $('languageSelect').closest('.language-select').style.pointerEvents = 'none';
         $('runButton').disabled = false;
         diagnostics[language] = [];
@@ -398,10 +398,10 @@ int main()
         $('interactiveInput').value = '';
         addRecentProject(project);
         showIdeScreen();
-        $('saveStatus').innerHTML = icon('cloud') + '<span>المشروع محفوظ على جهازك</span>';
+        $('saveStatus').innerHTML = icon('cloud') + '<span>Project saved to disk</span>';
         scheduleAnalyze(80);
         cacheDraft();
-        if (recoverDraft) { toast('تمت استعادة آخر تعديلاتك من نسخة المتصفح.'); save(); }
+        if (recoverDraft) { toast('Your latest edits were restored from the browser copy.'); save(); }
     }
 
     function cacheDraft() {
@@ -421,19 +421,19 @@ int main()
         const revision = ++saveRevision;
         cacheDraft();
         storage.set('recentProjects', storage.get('recentProjects', []).map(item => item.id === project.id ? { ...item, updatedAt: new Date().toISOString() } : item));
-        $('saveStatus').innerHTML = icon('cloud') + '<span>جارٍ حفظ التغييرات…</span>';
+        $('saveStatus').innerHTML = icon('cloud') + '<span>Saving changes...</span>';
         saveQueue = saveQueue.catch(() => {}).then(async () => {
             const response = await fetch('/api/projects/save', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ path: project.path, id: project.id, code })
             });
             const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || 'تعذّر حفظ المشروع على جهازك.');
+            if (!response.ok) throw new Error(result.error || 'Could not save the project to disk.');
             const cached = storage.get('project.' + project.id, {});
             if (cached.code === code) storage.set('project.' + project.id, { ...cached, dirty: false });
             if (currentProject?.id === project.id) currentProject.code = code;
             if (revision === saveRevision && currentProject?.id === project.id)
-                $('saveStatus').innerHTML = icon('cloud') + '<span>كل التغييرات محفوظة</span>';
+                $('saveStatus').innerHTML = icon('cloud') + '<span>All changes saved</span>';
             return result;
         }).catch(error => {
             if (revision === saveRevision && currentProject?.id === project.id)
@@ -446,7 +446,7 @@ int main()
     async function saveWithFeedback() {
         if (!currentProject) return;
         const result = await save();
-        toast(result ? 'تم حفظ المشروع على جهازك.' : 'تعذّر الحفظ على القرص. احتفظنا بنسخة في المتصفح إن كان التخزين متاحًا.');
+        toast(result ? 'Project saved to disk.' : 'Could not save to disk. A copy was kept in the browser when storage is available.');
     }
 
     function updateCursor() {
@@ -460,7 +460,7 @@ int main()
         inputData[language] = $('stdinEditor').value;
         language = next;
         editor.setModel(models[language]);
-        editor.updateOptions({ ariaLabel: 'محرر الكود ' + filenames[language] });
+        editor.updateOptions({ ariaLabel: 'Code editor ' + filenames[language] });
         if (views[language]) editor.restoreViewState(views[language]);
         storage.set('language', language);
         $('languageSelect').value = language;
@@ -484,7 +484,7 @@ int main()
         clearTimeout(analyzeTimer);
         analysisController?.abort();
         if (!currentProject) return;
-        $('analysisStatus').textContent = 'جارٍ فحص الكود…';
+        $('analysisStatus').textContent = 'Analyzing...';
         analyzeTimer = setTimeout(analyze, delay);
     }
 
@@ -506,7 +506,7 @@ int main()
             setConnected(true);
         } catch (e) {
             if (e.name !== 'AbortError') {
-                $('analysisStatus').textContent = 'تعذّر فحص الكود — تحقّق من اتصال الخادم';
+                $('analysisStatus').textContent = 'Analysis unavailable - check the server connection';
                 setConnected(false);
             }
         }
@@ -531,9 +531,9 @@ int main()
         $('warningCount').textContent = warnings;
         $('problemCount').textContent = items.length;
         $('problemCount').classList.toggle('has-errors', errors > 0);
-        $('analysisStatus').textContent = errors ? `${errors} ${errors === 1 ? 'خطأ يحتاج' : 'أخطاء تحتاج'} لمراجعتك` : warnings ? `الكود سليم، مع ${warnings} تنبيه` : 'الكود سليم، أنت جاهز للتشغيل';
+        $('analysisStatus').textContent = errors ? `${errors} ${errors === 1 ? 'error' : 'errors'}` : warnings ? `${warnings} ${warnings === 1 ? 'warning' : 'warnings'}` : 'Ready';
         if (!items.length) {
-            $('problemsList').innerHTML = `<div class="problems-empty">${icon('check')}<div><strong>كل شيء يبدو رائعًا!</strong><p>لا توجد أخطاء أو تحذيرات في الملف الحالي.</p></div></div>`;
+            $('problemsList').innerHTML = `<div class="problems-empty">${icon('check')}<div><strong>No issues found</strong><p>The current file has no errors or warnings.</p></div></div>`;
             return;
         }
         $('problemsList').innerHTML = items.map((d, i) => `<button class="problem-row ${d.severity}" data-problem="${i}">${icon(d.severity === 'error' ? 'error' : 'warning')}<span class="problem-code">${escape(d.code)}</span><span class="problem-message">${escape(d.message)}</span><span class="problem-position">${escape(filenames[language])}:${d.line}:${d.column}</span></button>`).join('');
@@ -593,7 +593,7 @@ int main()
         $('interactiveInput').disabled = !enabled;
         $('sendInput').disabled = !enabled;
         $('eofButton').disabled = !enabled;
-        $('interactiveInput').placeholder = enabled ? 'اكتب مدخلات البرنامج، واضغط Enter للإرسال…' : stdinClosed && running ? 'تم إنهاء الإدخال (EOF)' : 'إدخال تفاعلي — شغّل البرنامج للبدء';
+        $('interactiveInput').placeholder = enabled ? 'Type program input, press Enter to send...' : stdinClosed && running ? 'End of input (EOF) sent' : 'Interactive input - run the program to start';
     }
 
     let outputWindowOpen = false;
@@ -602,11 +602,11 @@ int main()
         const state = $('outputWindowState');
         const hint = $('outputWindowHint');
         if (!state || !hint) return;
-        state.textContent = running ? 'قيد التشغيل' : 'انتهى';
+        state.textContent = running ? 'Running' : 'Finished';
         state.classList.toggle('running', running);
         hint.textContent = running
-            ? 'Enter داخل خانة الإدخال يرسل سطرًا للبرنامج · Esc يغلق النافذة فقط'
-            : 'اضغط Enter لإغلاق النافذة · Esc يغلقها في أي وقت';
+            ? 'Enter in the input sends a line to the program - Esc closes this window only'
+            : 'Press Enter to close - Esc closes it at any time';
     }
 
     function openOutputWindow() {
@@ -647,7 +647,7 @@ int main()
         running = value;
         $('runButton').disabled = value;
         $('runButton').classList.toggle('running', value);
-        $('runLabel').textContent = value ? 'جارٍ البناء…' : 'تشغيل الكود';
+        $('runLabel').textContent = value ? 'Building...' : 'Start';
         $('stopButton').classList.toggle('hidden', !value);
         if (!value) { runId = null; setInputEnabled(false); }
         updateOutputWindowState();
@@ -660,7 +660,7 @@ int main()
             case 'status':
                 appendLog(data.message, data.phase === 'running' ? 'success' : 'info');
                 if (data.phase === 'running') {
-                    $('runLabel').textContent = 'قيد التشغيل';
+                    $('runLabel').textContent = 'Running';
                     const hasInput = !!runInput.length;
                     stdinClosed = hasInput && runCloseInput;
                     setInputEnabled(!stdinClosed);
@@ -677,14 +677,16 @@ int main()
                 receivedExit = true;
                 const time = data.elapsed < 1000 ? `${data.elapsed} ms` : `${(data.elapsed / 1000).toFixed(2)} s`;
                 const messages = {
-                    'build-error': 'لم يكتمل البناء. راجع الأخطاء في تبويب المشكلات.',
-                    'stopped': 'تم إيقاف البرنامج.',
-                    'timeout': 'تجاوز البرنامج الوقت المحدد وتم إيقافه.',
-                    'disconnected': 'توقف البرنامج لانقطاع الاتصال.',
-                    'error': 'انتهى التشغيل بسبب خطأ.'
+                    'build-error': '========== Build: 0 succeeded, 1 failed, 0 up-to-date, 0 skipped ==========\nBuild FAILED. See the Error List for details.',
+                    'stopped': 'The program was stopped by the user.',
+                    'timeout': 'The program exceeded the time limit and was stopped.',
+                    'disconnected': 'The program stopped because the connection was lost.',
+                    'error': 'The program ended with an error.'
                 };
                 const success = data.reason === 'completed' && data.code === 0;
-                appendLog(messages[data.reason] || (success ? 'اكتمل التشغيل بنجاح · Exit code: 0' : `انتهى البرنامج برمز خروج ${data.code}`), success ? 'success' : 'error');
+                const exitCode = Number.isFinite(data.code) ? data.code : -1;
+                const exitLine = `The program '[${runId || 'local'}] ${filenames[runLanguage] || 'program'}' has exited with code ${exitCode} (0x${(exitCode >>> 0).toString(16)}).`;
+                appendLog(success ? `========== Build: 1 succeeded, 0 failed, 0 up-to-date, 0 skipped ==========\n${exitLine}` : (messages[data.reason] || exitLine), success ? 'success' : 'error');
                 $('executionTime').classList.remove('hidden');
                 $('executionTime').querySelector('span').textContent = time;
                 setRunning(false);
@@ -709,6 +711,7 @@ int main()
         clearTerminal();
         showPanel('output');
         setRunning(true);
+        appendLog(`------ Build started: Project: ${currentProject.name}, Configuration: Debug ------`, 'info');
         openOutputWindow();
         runController = new AbortController();
         const controller = runController;
@@ -722,7 +725,7 @@ int main()
             });
             if (!response.ok) {
                 const result = await response.json().catch(() => ({}));
-                throw new Error(result.error || 'تعذّر الاتصال بخادم التشغيل.');
+                throw new Error(result.error || 'Could not reach the run server.');
             }
             setConnected(true);
             const reader = response.body.getReader();
@@ -738,10 +741,10 @@ int main()
                 }
                 if (done) break;
             }
-            if (!receivedExit && !controller.signal.aborted) appendLog('انقطع الاتصال قبل اكتمال التشغيل. أعد المحاولة.', 'error');
+            if (!receivedExit && !controller.signal.aborted) appendLog('The connection was lost before the run completed. Try again.', 'error');
         } catch (e) {
             if (e.name !== 'AbortError') {
-                appendLog(e.message || 'تعذّر تشغيل البرنامج. تحقّق من اتصال الخادم.', 'error');
+                appendLog(e.message || 'Could not start the program. Check the server connection.', 'error');
                 setConnected(false);
             }
         } finally {
@@ -756,7 +759,7 @@ int main()
         if (!running) return;
         if (!runId) {
             runController?.abort();
-            appendLog('تم إيقاف التشغيل.', 'error');
+            appendLog('Run stopped.', 'error');
             setRunning(false);
             return;
         }
@@ -765,7 +768,7 @@ int main()
             if (!response.ok && response.status !== 404) throw new Error();
         } catch {
             runController?.abort();
-            appendLog('تم قطع اتصال التشغيل.', 'error');
+            appendLog('The run connection was closed.', 'error');
             setRunning(false);
         }
     }
@@ -781,13 +784,13 @@ int main()
             if (close) {
                 stdinClosed = true;
                 setInputEnabled(false);
-                appendLog('تم إنهاء الإدخال (EOF).');
+                appendLog('End of input (EOF) sent.');
             } else {
                 appendOutput(text + '\n', 'stdin');
                 $('interactiveInput').value = '';
                 $('interactiveInput').focus();
             }
-        } catch { toast('البرنامج انتهى أو لم يعد يستقبل المدخلات.'); }
+        } catch { toast('The program has ended or no longer accepts input.'); }
     }
 
     function updateInputDot() { $('inputDot').classList.toggle('hidden', !$('stdinEditor').value.length); }
@@ -813,7 +816,7 @@ int main()
     $('filesButton').onclick = () => document.body.classList.toggle('sidebar-hidden');
     $('editorFullscreen').onclick = () => {
         document.body.classList.toggle('focus-mode');
-        $('editorFullscreen').title = document.body.classList.contains('focus-mode') ? 'الخروج من وضع التركيز' : 'وضع التركيز';
+        $('editorFullscreen').title = document.body.classList.contains('focus-mode') ? 'Exit Full Screen' : 'Full Screen';
         editor?.layout();
     };
     $('downloadButton').onclick = () => {
@@ -823,11 +826,12 @@ int main()
         const a = document.createElement('a');
         a.href = url; a.download = filenames[language]; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast('تم تحميل ' + filenames[language]);
+        toast('Downloaded ' + filenames[language]);
     };
 
     function showExamples() {
-        showDialog('ابدأ من فكرة صغيرة', `<p class="dialog-description">أمثلة جاهزة بلغة ${language === 'csharp' ? 'C#' : 'C++'} لتجربتها وتطويرها بطريقتك. يمكنك التراجع بـ Ctrl+Z.</p><div class="example-grid">${Object.entries(examples).map(([key, ex]) => `<button class="example-option" data-example="${key}">${icon(ex.icon)}<div><h3>${ex.title}</h3><p>${ex.description}</p></div><span>↖</span></button>`).join('')}</div>`, 'دفعة إلهام');
+        showDialog('Insert Snippet', `<p class="dialog-description">Ready-made ${language === 'csharp' ? 'C#' : 'C++'} snippets to try and build on. Undo with Ctrl+Z.</p><div class="example-grid">${Object.entries(examples).map(([key, ex]) => `<button class="example-option" data-example="${key}">${icon(ex.icon)}<div><h3>${ex.title}</h3><p>${ex.description}</p></div><span>&#8599;</span></button>`).join('')}</div>`, 'Code Snippets');
+
         document.querySelectorAll('[data-example]').forEach(b => b.onclick = () => {
             if (!editor) return;
             const ex = examples[b.dataset.example];
@@ -842,19 +846,22 @@ int main()
                 $('stdinEditor').value = '';
                 storage.set('inputs', inputData);
                 updateInputDot();
-                toast('شغّل المثال، ثم اكتب المدخلات في الطرفية.');
-            } else toast('المثال جاهز. اضغط F5 لتشغيله.');
+                toast('Run the snippet, then type the input in the console.');
+            } else toast('Snippet inserted. Press F5 to run.');
             editor.focus();
         });
     }
     ['examplesButton', 'addExample', 'browseExamples', 'newExampleButton'].forEach(id => $(id).onclick = showExamples);
 
-    $('shortcutsButton').onclick = () => showDialog('كل شيء، بضغطة', `<p class="dialog-description">خلّي تركيزك على الفكرة. هذه الاختصارات تختصر الطريق.</p>${[
-        ['تشغيل الكود', ['F5']], ['تشغيل الكود', ['Ctrl', 'Enter']], ['إيقاف التشغيل', ['Shift', 'F5']], ['الإكمال التلقائي', ['Ctrl', 'Space']], ['البحث في الملف', ['Ctrl', 'F']], ['حفظ الكود', ['Ctrl', 'S']], ['تراجع', ['Ctrl', 'Z']], ['تبديل التعليق', ['Ctrl', '/']], ['تنسيق C#', ['Shift', 'Alt', 'F']]
-    ].map(([label, keys]) => `<div class="shortcut-row"><span>${label}</span><span>${keys.map(k => `<kbd>${k}</kbd>`).join(' + ')}</span></div>`).join('')}`, 'اشتغل على راحتك');
+    $('shortcutsButton').onclick = () => {
+        showDialog('Keyboard Shortcuts', `<p class="dialog-description">Keep your focus on the code. These shortcuts get you there faster.</p>${[
+        ['Start', ['F5']], ['Quick start with the input below', ['Ctrl', 'Enter']], ['Stop', ['Shift', 'F5']], ['Trigger suggestion', ['Ctrl', 'Space']], ['Find', ['Ctrl', 'F']], ['Save', ['Ctrl', 'S']], ['Undo', ['Ctrl', 'Z']], ['Toggle line comment', ['Ctrl', '/']], ['Format document', ['Shift', 'Alt', 'F']]
+    ].map(([label, keys]) => `<div class="shortcut-row"><span>${label}</span><span>${keys.map(k => `<kbd>${k}</kbd>`).join(' + ')}</span></div>`).join('')}<div class="dialog-bottom"><button class="confirm-button" id="closeShortcuts">Close</button></div>`, 'Keyboard');
+        $('closeShortcuts').onclick = () => $('appDialog').close();
+    };
 
     function showSettings() {
-        showDialog('مساحتك، بطريقتك', `<div class="settings-row"><label for="fontSizeSetting">حجم خط الكود</label><select id="fontSizeSetting">${[11, 12, 13, 14, 15, 16, 18, 20].map(n => `<option value="${n}" ${settings.fontSize == n ? 'selected' : ''}>${n} px</option>`).join('')}</select></div><div class="settings-row"><label for="minimapSetting">خريطة الكود المصغّرة</label><input type="checkbox" id="minimapSetting" ${settings.minimap ? 'checked' : ''}></div><div class="settings-row"><label for="wrapSetting">التفاف السطور الطويلة</label><input type="checkbox" id="wrapSetting" ${settings.wordWrap ? 'checked' : ''}></div><div class="settings-row"><label for="timeoutSetting">الحد الأقصى لوقت التشغيل</label><select id="timeoutSetting">${[10, 30, 60, 120].map(n => `<option value="${n}" ${settings.timeout == n ? 'selected' : ''}>${n} ثانية</option>`).join('')}</select></div><div class="dialog-bottom"><button class="danger-button" id="resetFile">استعادة الكود الافتراضي</button><button class="confirm-button" id="saveSettings">تم</button></div>`, 'إعدادات المحرر');
+        showDialog('Options', `<div class="settings-row"><label for="fontSizeSetting">Font size</label><select id="fontSizeSetting">${[11, 12, 13, 14, 15, 16, 18, 20].map(n => `<option value="${n}" ${settings.fontSize == n ? 'selected' : ''}>${n} px</option>`).join('')}</select></div><div class="settings-row"><label for="minimapSetting">Minimap</label><input type="checkbox" id="minimapSetting" ${settings.minimap ? 'checked' : ''}></div><div class="settings-row"><label for="wrapSetting">Word wrap</label><input type="checkbox" id="wrapSetting" ${settings.wordWrap ? 'checked' : ''}></div><div class="settings-row"><label for="timeoutSetting">Run timeout</label><select id="timeoutSetting">${[10, 30, 60, 120].map(n => `<option value="${n}" ${settings.timeout == n ? 'selected' : ''}>${n} s</option>`).join('')}</select></div><div class="dialog-bottom"><button class="danger-button" id="resetFile">Restore default code</button><button class="confirm-button" id="saveSettings">OK</button></div>`, 'Text Editor');
         const apply = () => {
             settings.fontSize = Number($('fontSizeSetting').value);
             settings.minimap = $('minimapSetting').checked;
@@ -866,7 +873,7 @@ int main()
         ['fontSizeSetting', 'minimapSetting', 'wrapSetting', 'timeoutSetting'].forEach(id => $(id).onchange = apply);
         $('saveSettings').onclick = () => { apply(); $('appDialog').close(); };
         $('resetFile').onclick = () => {
-            showDialog('بداية جديدة؟', '<p class="dialog-description">سيتم استعادة الكود الافتراضي للملف الحالي. يمكنك التراجع عن هذه الخطوة بـ Ctrl+Z.</p><div class="dialog-bottom"><button class="cancel-button" id="cancelReset">رجوع</button><button class="danger-button" id="confirmReset">استعادة الكود</button></div>');
+            showDialog('Restore default code?', '<p class="dialog-description">The current file goes back to the default template. You can undo this with Ctrl+Z.</p><div class="dialog-bottom"><button class="cancel-button" id="cancelReset">Cancel</button><button class="danger-button" id="confirmReset">Restore</button></div>');
             $('cancelReset').onclick = showSettings;
             $('confirmReset').onclick = () => {
                 editor.pushUndoStop();
@@ -875,13 +882,13 @@ int main()
                 $('appDialog').close();
                 editor.setPosition({ lineNumber: 1, column: 1 });
                 editor.revealLine(1);
-                toast('تمت استعادة الكود الافتراضي.');
+                toast('The default code was restored.');
             };
         };
     }
     $('settingsButton').onclick = showSettings;
-    $('helpButton').onclick = () => showDialog('من الفكرة إلى النتيجة', '<div class="dialog-description"><p><b>١. أنشئي مشروعك</b><br>اختاري الاسم وموقع الحفظ، ثم بطاقة C# أو C++. زر المجلد أعلى المحرر يعيدك للمشاريع الأخيرة.</p><p><b>٢. اكتبي كودك</b><br>الأخطاء تظهر تلقائيًا تحت السطر وفي تبويب المشكلات. اضغطي على الخطأ للانتقال إليه.</p><p><b>٣. شغّلي وجرّبي</b><br>اضغطي تشغيل الكود أو F5. المترجم الحقيقي يبني برنامجك، والنتائج تظهر مباشرة في الطرفية.</p><p><b>٤. أدخلي البيانات</b><br>استخدمي خانة الطرفية للإدخال التفاعلي، أو أضيفي بيانات مسبقة في تبويب المدخلات. زر EOF يُنهي الإدخال.</p><p>الكود يُحفظ تلقائيًا في مجلد المشروع على جهازك. Ctrl+S للحفظ فورًا، و«تحميل الكود» لنسخة إضافية.</p></div>', 'أهلاً في مساحتك');
-    $('aboutButton').onclick = () => showDialog('مساحة لفكرتك القادمة', '<div class="dialog-description">كود ستوديو بيئة برمجة عربية تعمل على جهازك، بمحرر Monaco، مترجم C# الحقيقي Roslyn ومترجم GCC لـ C++.<br><br>مشاريع محفوظة على القرص، أخطاء مباشرة، وإدخال وإخراج تفاعلي.<br><br><span style="color:var(--accent)">اكتبي شيئًا يستحق أن يُجرّب. ✨</span></div>');
+    $('helpButton').onclick = () => showDialog('Get started', '<div class="dialog-description"><p><b>1. Create a project</b><br>Pick a name and a location, then choose the C# or C++ template. The folder button above the editor takes you back to recent projects.</p><p><b>2. Write your code</b><br>Errors appear under the line as you type and in the Error List. Click an entry to jump to it.</p><p><b>3. Run it</b><br>Press Start or F5. The real compiler builds your program and the output opens in a console window.</p><p><b>4. Send input</b><br>Type into the console for interactive input, or prepare data in the Input tab. The EOF button ends input.</p><p>Code is saved to the project folder on disk. Ctrl+S saves immediately, and Download Code gives you an extra copy.</p></div>', 'Welcome');
+    $('aboutButton').onclick = () => showDialog('About CodeStudio', '<div class="dialog-description">CodeStudio is a local development environment for C# and C++, built on the Monaco editor, the real Roslyn C# compiler and GCC for C++.<br><br>Projects live on your disk, errors update as you type, and input and output are fully interactive.<br><br><span style="color:var(--vs-accent)">Build something worth running.</span></div>');
 
     $('maximizePanel').onclick = () => {
         panelExpanded = !panelExpanded;
@@ -939,7 +946,7 @@ int main()
     document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
     function setConnected(connected) {
-        $('connectionStatus').innerHTML = '<span class="tiny-dot"></span>' + (connected ? 'متصل محليًا' : 'الخادم غير متصل');
+        $('connectionStatus').innerHTML = '<span class="tiny-dot"></span>' + (connected ? 'Local - connected' : 'Server offline');
         $('connectionStatus').style.color = connected ? '' : 'var(--red)';
         $('connectionStatus').querySelector('.tiny-dot').style.background = connected ? '' : 'var(--red)';
     }
@@ -954,7 +961,7 @@ int main()
     loadLocationOptions();
 
     if (!window.require) {
-        $('editor').innerHTML = '<div class="editor-loading">تعذّر تحميل المحرر. أعد تحميل الصفحة.</div>';
+        $('editor').innerHTML = '<div class="editor-loading">The editor could not load. Reload the page.</div>';
         return;
     }
     require.config({ paths: { vs: '/vendor/monaco/vs' } });
@@ -1000,7 +1007,7 @@ int main()
                 if (replaceModelContent || !currentProject || currentProject.language !== lang) return;
                 cacheDraft();
                 if (language === lang) scheduleAnalyze();
-                $('saveStatus').innerHTML = icon('cloud') + '<span>جارٍ حفظ التغييرات…</span>';
+                $('saveStatus').innerHTML = icon('cloud') + '<span>Saving changes...</span>';
                 clearTimeout(saveTimer); saveTimer = setTimeout(save, 300);
             });
         }
@@ -1020,7 +1027,7 @@ int main()
             hideCursorInOverviewRuler: true, overviewRulerBorder: false,
             scrollbar: { verticalScrollbarSize: 7, horizontalScrollbarSize: 7, useShadows: false },
             suggest: { showWords: true, preview: true }, quickSuggestions: true,
-            fixedOverflowWidgets: true, accessibilitySupport: 'auto', ariaLabel: 'محرر الكود ' + filenames[language],
+            fixedOverflowWidgets: true, accessibilitySupport: 'auto', ariaLabel: 'Code editor ' + filenames[language],
             unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false, nonBasicASCII: false },
             stickyScroll: { enabled: false }
         });
@@ -1037,30 +1044,30 @@ int main()
         if (pendingProject) { const project = pendingProject; pendingProject = null; activateProject(project); }
     }, error => {
         console.error(error);
-        $('editor').innerHTML = '<div class="editor-loading">تعذّر بدء المحرر. أعد تحميل الصفحة.</div>';
+        $('editor').innerHTML = '<div class="editor-loading">The editor could not start. Reload the page.</div>';
     });
 
     function registerLanguageTools() {
         const snippets = {
             csharp: [
-                ['cw', 'Console.WriteLine($0);', 'طباعة سطر جديد'],
-                ['cr', 'Console.ReadLine()$0', 'قراءة الإدخال'],
-                ['for', 'for (int ${1:i} = 0; ${1:i} < ${2:10}; ${1:i}++)\n{\n    $0\n}', 'حلقة تكرار'],
-                ['foreach', 'foreach (var ${1:item} in ${2:collection})\n{\n    $0\n}', 'المرور على مجموعة'],
-                ['if', 'if (${1:condition})\n{\n    $0\n}', 'جملة شرطية'],
-                ['class', 'class ${1:MyClass}\n{\n    $0\n}', 'إنشاء فئة'],
-                ['main', 'static void Main(string[] args)\n{\n    $0\n}', 'نقطة بداية البرنامج'],
-                ['try', 'try\n{\n    $0\n}\ncatch (Exception ex)\n{\n    Console.WriteLine(ex.Message);\n}', 'معالجة الأخطاء']
+                ['cw', 'Console.WriteLine($0);', 'Print a line'],
+                ['cr', 'Console.ReadLine()$0', 'Read input'],
+                ['for', 'for (int ${1:i} = 0; ${1:i} < ${2:10}; ${1:i}++)\n{\n    $0\n}', 'for loop'],
+                ['foreach', 'foreach (var ${1:item} in ${2:collection})\n{\n    $0\n}', 'foreach loop'],
+                ['if', 'if (${1:condition})\n{\n    $0\n}', 'if statement'],
+                ['class', 'class ${1:MyClass}\n{\n    $0\n}', 'Class declaration'],
+                ['main', 'static void Main(string[] args)\n{\n    $0\n}', 'Entry point'],
+                ['try', 'try\n{\n    $0\n}\ncatch (Exception ex)\n{\n    Console.WriteLine(ex.Message);\n}', 'Exception handling']
             ],
             cpp: [
-                ['cout', 'cout << ${1:"Hello, World!"} << endl;$0', 'طباعة سطر جديد'],
-                ['cin', 'cin >> ${1:variable};$0', 'قراءة الإدخال'],
-                ['for', 'for (int ${1:i} = 0; ${1:i} < ${2:10}; ${1:i}++)\n{\n    $0\n}', 'حلقة تكرار'],
-                ['if', 'if (${1:condition})\n{\n    $0\n}', 'جملة شرطية'],
-                ['main', 'int main()\n{\n    $0\n    return 0;\n}', 'نقطة بداية البرنامج'],
-                ['include', '#include <${1:iostream}>$0', 'تضمين مكتبة'],
-                ['vector', 'vector<${1:int}> ${2:values} = { $0 };', 'مصفوفة ديناميكية'],
-                ['while', 'while (${1:condition})\n{\n    $0\n}', 'حلقة تكرار شرطية']
+                ['cout', 'cout << ${1:"Hello, World!"} << endl;$0', 'Print a line'],
+                ['cin', 'cin >> ${1:variable};$0', 'Read input'],
+                ['for', 'for (int ${1:i} = 0; ${1:i} < ${2:10}; ${1:i}++)\n{\n    $0\n}', 'for loop'],
+                ['if', 'if (${1:condition})\n{\n    $0\n}', 'if statement'],
+                ['main', 'int main()\n{\n    $0\n    return 0;\n}', 'Entry point'],
+                ['include', '#include <${1:iostream}>$0', 'Include a header'],
+                ['vector', 'vector<${1:int}> ${2:values} = { $0 };', 'Dynamic array'],
+                ['while', 'while (${1:condition})\n{\n    $0\n}', 'while loop']
             ]
         };
         for (const lang of ['csharp', 'cpp']) {
@@ -1101,7 +1108,7 @@ int main()
                     if (!response.ok || token.isCancellationRequested || model.getVersionId() !== version) return [];
                     const result = await response.json();
                     return [{ range: model.getFullModelRange(), text: result.code }];
-                } catch { toast('تعذّر تنسيق الكود. تحقّق من اتصال الخادم.'); return []; }
+        } catch { toast('Could not format the code. Check the server connection.'); return []; }
             }
         });
     }

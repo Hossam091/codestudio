@@ -68,11 +68,11 @@ def diagnostics():
 
 def unicode_output():
     for language, code in [
-        ("csharp", 'Console.WriteLine("أهلاً ✓");'),
-        ("cpp", '#include <iostream>\nint main(){std::cout << "أهلاً ✓" << std::endl;}'),
+        ("csharp", 'Console.WriteLine("Hello ✓");'),
+        ("cpp", '#include <iostream>\nint main(){std::cout << "Hello ✓" << std::endl;}'),
     ]:
         output, _, exit = run(language, code)
-        assert output.strip() == "أهلاً ✓" and exit["code"] == 0, (output, exit)
+        assert output.strip() == "Hello ✓" and exit["code"] == 0, (output, exit)
 
 
 def interactive():
