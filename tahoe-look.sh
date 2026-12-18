@@ -354,6 +354,39 @@ apply_settings() {
   info "settings applied"
 }
 
+# ------------------------------------------------------------------ flatpak --
+
+FLATPAK_OVERRIDE_FILE="/var/lib/flatpak/overrides/global"
+
+# Takes back only the two entries this script added. `flatpak override --reset`
+# would wipe every override on the machine, so it is never used: the rest of his
+# global override file is copied through untouched.
+flatpak_override_revert() {
+  local f="$FLATPAK_OVERRIDE_FILE" tmp
+  if [ ! -f "$f" ]; then info "no global flatpak override file; nothing to undo"; return 0; fi
+  tmp=$(mktemp) || return 0
+  if ! $SUDO cat "$f" > "$tmp" 2>/dev/null; then warn "cannot read $f"; rm -f "$tmp"; return 0; fi
+  awk -F'=' '
+    /^[[:space:]]*filesystem[[:space:]]*=/ {
+      n = split($2, a, ";"); keep = ""
+      for (i = 1; i <= n; i++) {
+        v = a[i]; gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+        if (v == "" || v == "xdg-config/gtk-3.0" || v == "xdg-config/gtk-4.0") continue
+        keep = keep v ";"
+      }
+      if (keep != "") print "filesystem=" keep
+      next
+    }
+    { print }
+  ' "$tmp" > "$tmp.new"
+  if grep -qvE '^\[|^[[:space:]]*$' "$tmp.new"; then
+    $SUDO cp "$tmp.new" "$f" && info "took back this script's two flatpak entries; his other overrides are untouched"
+  else
+    $SUDO rm -f "$f" && info "removed the global flatpak override file this script had created"
+  fi
+  rm -f "$tmp" "$tmp.new"
+}
+
 # ------------------------------------------------------------------ ulauncher
 
 install_ulauncher() {
@@ -388,8 +421,8 @@ do_revert() {
   if [ -f "$src/tweaks.sh" ]; then
     $SUDO "$src/tweaks.sh" -g -r >/dev/null 2>&1 && info "login screen restored"
     "$src/tweaks.sh" -f -r >/dev/null 2>&1
-    have flatpak && { $SUDO flatpak override --reset >/dev/null 2>&1; info "flatpak overrides reset"; }
   fi
+  have flatpak && flatpak_override_revert
   if [ -f "$src/install.sh" ]; then ( cd "$src" && ./install.sh -r ) >/dev/null 2>&1; fi
   rm -rf "$THEME_ROOT"/MacTahoe* "$ICON_ROOT"/WhiteSur*
   for u in $EXTENSIONS; do rm -rf "$EXT_DIR/$u"; done
